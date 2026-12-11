@@ -1,0 +1,1465 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <title>Triển lãm "Trái Tim Màu Xanh" 2026 - CĐN số 1 BQP</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <style>
+    body {
+      font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+      background-color: #f3f7f4;
+      color: #1e293b;
+    }
+    .hero-gradient {
+      background: linear-gradient(135deg, #0b3d24 0%, #14532d 55%, #0f5132 100%);
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+    }
+    .card-hover {
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card-hover:hover {
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px -8px rgba(15, 81, 50, 0.16);
+    }
+    .tab-btn.active {
+      background-color: #0f5132;
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(15, 81, 50, 0.25);
+    }
+    input[type="range"] {
+      accent-color: #0f5132;
+    }
+    @media print {
+      body { background: #fff !important; }
+      .no-print { display: none !important; }
+      .print-only-area { display: block !important; padding: 0 !important; margin: 0 !important; }
+      .qr-print-grid {
+        display: grid !important;
+        grid-template-columns: repeat(2, 1fr) !important;
+        gap: 12px !important;
+      }
+      .qr-card-item {
+        break-inside: avoid;
+        page-break-inside: avoid;
+        border: 2px solid #0f5132 !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- HERO HEADER -->
+  <header class="hero-gradient text-white shadow-lg no-print relative overflow-hidden">
+    <div class="absolute right-4 top-2 opacity-10 pointer-events-none select-none text-8xl font-black">★</div>
+    <div class="max-w-7xl mx-auto px-4 py-5 sm:py-6 relative z-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <div>
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-amber-300 text-xs font-bold tracking-wide mb-2">
+            <span>★ 82 NĂM NGÀY THÀNH LẬP QĐND VIỆT NAM (22/12/1944 – 22/12/2026)</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-white">
+            TRIỂN LÃM <span class="text-amber-300">“TRÁI TIM MÀU XANH”</span>
+          </h1>
+          <p class="text-emerald-100 text-xs sm:text-sm mt-1">
+            Liên chi đoàn Trung tâm GD&ĐT Văn hóa • Trường Cao đẳng Nghề số 1 – BQP • Sảnh nhà hiệu bộ A1 (16/12 – 25/12/2026)
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="env-badge" class="hidden px-3 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold">
+            Chế độ Xem thử Local
+          </span>
+          <div class="bg-white/10 backdrop-blur rounded-xl px-4 py-2 border border-white/15 text-right">
+            <div class="text-[11px] text-emerald-200">Mỗi điện thoại tối đa 3 tác phẩm</div>
+            <div id="user-vote-quota" class="text-sm font-bold text-amber-300">Đã chọn 0 / 3 phiếu</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- NAVIGATION TABS -->
+  <nav class="bg-white border-b border-emerald-100 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto">
+      <button onclick="switchTab('gallery')" id="tab-gallery" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
+        🎨 Triển lãm & Bình chọn
+      </button>
+      <button onclick="switchTab('judge')" id="tab-judge" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
+        ⚖️ Ban Giám Khảo
+      </button>
+      <button onclick="switchTab('ranking')" id="tab-ranking" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
+        🏆 Bảng Xếp Hạng
+      </button>
+      <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
+        🛠️ BTC & In 35 Thẻ QR
+      </button>
+    </div>
+  </nav>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold text-white transition-all no-print"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== TAB 1: TRIỂN LÃM & BÌNH CHỌN ==================== -->
+    <section id="view-gallery" class="space-y-4 no-print">
+      <!-- Selected Votes & Rule Banner -->
+      <div class="bg-emerald-900/5 border border-emerald-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+        <div class="text-xs text-emerald-950 font-semibold">
+          📱 <strong>Quy định bình chọn:</strong> Mỗi điện thoại chỉ được bình chọn tối đa <strong>3 phiếu cho 3 tác phẩm</strong>. Nhấn lần 1 để chọn, nhấn lần 2 để bỏ chọn.
+        </div>
+        <div id="selected-votes-pills" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
+      </div>
+
+      <!-- Stats & Filter Bar -->
+      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
+        <div class="flex flex-wrap items-center gap-2" id="filter-pills">
+          <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-800 text-white">Tất cả (35)</button>
+          <button onclick="setFilter('10')" data-filter="10" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 10</button>
+          <button onclick="setFilter('11')" data-filter="11" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 11</button>
+          <button onclick="setFilter('12')" data-filter="12" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 12</button>
+          <button onclick="setFilter('TRANH')" data-filter="TRANH" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Tranh vẽ A1</button>
+          <button onclick="setFilter('BAOTUONG')" data-filter="BAOTUONG" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Báo tường A0</button>
+        </div>
+        <div class="relative w-full lg:w-80">
+          <input type="text" id="search-input" oninput="renderGallery()" placeholder="Tìm theo tên lớp (VD: 10D1) hoặc tên tác phẩm..."
+            class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+        </div>
+      </div>
+
+      <!-- Gallery Grid -->
+      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+    </section>
+
+    <!-- ==================== TAB 2: BAN GIÁM KHẢO ==================== -->
+    <section id="view-judge" class="hidden space-y-6 no-print">
+      <!-- Judge Login Box -->
+      <div id="judge-login-panel" class="max-w-lg mx-auto bg-white rounded-2xl p-6 shadow-sm border border-emerald-100">
+        <div class="text-center mb-5">
+          <div class="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-800 flex items-center justify-center text-2xl mx-auto mb-2">⚖️</div>
+          <h2 class="text-xl font-extrabold text-emerald-950">Cổng Chấm Điểm Ban Giám Khảo</h2>
+          <p class="text-xs text-slate-500 mt-1">Đăng nhập bằng tên Giám khảo và Mã PIN được Tổ Thư ký cấp</p>
+        </div>
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Giám khảo</label>
+            <select id="judge-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Mã PIN bảo mật</label>
+            <input type="password" id="judge-pin" placeholder="Nhập mã PIN (Demo: 1111)"
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          </div>
+          <button onclick="loginJudge()" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
+            Mở Bảng Chấm Điểm
+          </button>
+          <p class="text-[11px] text-center text-slate-400">
+            Mặc định trong file cài đặt: Hoàng Vũ Vân Hoa (PIN: 1111), Dương Thị Thoa (PIN: 2222)
+          </p>
+        </div>
+      </div>
+
+      <!-- Judge Workspace -->
+      <div id="judge-workspace" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Left Class List -->
+        <div class="lg:col-span-4 bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 h-fit">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <div class="text-xs text-slate-500">Giám khảo đang chấm:</div>
+              <div id="judge-active-name" class="text-base font-extrabold text-emerald-900"></div>
+            </div>
+            <button onclick="logoutJudge()" class="text-xs font-bold text-rose-600 hover:underline">Đăng xuất</button>
+          </div>
+          <div class="bg-emerald-50 rounded-xl p-3 mb-3">
+            <div class="flex justify-between text-xs font-bold text-emerald-900 mb-1">
+              <span>Tiến độ chấm bài</span>
+              <span id="judge-progress-text">0 / 35 lớp</span>
+            </div>
+            <div class="w-full bg-emerald-200 rounded-full h-2">
+              <div id="judge-progress-bar" class="bg-emerald-700 h-2 rounded-full transition-all" style="width:0%"></div>
+            </div>
+          </div>
+          <div class="flex gap-1.5 mb-3">
+            <button onclick="setJudgeFilter('ALL')" id="jf-ALL" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">Tất cả</button>
+            <button onclick="setJudgeFilter('TODO')" id="jf-TODO" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Chưa chấm</button>
+            <button onclick="setJudgeFilter('DONE')" id="jf-DONE" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Đã chấm</button>
+          </div>
+          <div id="judge-class-list" class="space-y-1.5 max-h-[520px] overflow-y-auto pr-1"></div>
+        </div>
+
+        <!-- Right Scoring Form -->
+        <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-emerald-100">
+          <div id="judge-form-empty" class="text-center py-16 text-slate-400">
+            👈 Vui lòng chọn một lớp ở danh sách bên trái để chấm điểm.
+          </div>
+          <div id="judge-form-content" class="hidden space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span id="jf-lop" class="px-3 py-1 rounded-lg bg-emerald-800 text-white font-extrabold text-sm"></span>
+                  <span id="jf-hinhthuc" class="px-2.5 py-1 rounded-lg bg-amber-100 text-amber-800 font-bold text-xs"></span>
+                </div>
+                <h3 id="jf-tentacpham" class="text-lg font-extrabold text-slate-900 mt-1.5"></h3>
+              </div>
+              <div class="text-left sm:text-right">
+                <div class="text-xs text-slate-500">Tổng điểm tạm tính</div>
+                <div class="text-3xl font-black text-emerald-800"><span id="jf-total">0</span><span class="text-base font-bold text-slate-400">/100</span></div>
+              </div>
+            </div>
+
+            <div id="jf-doc-link-wrap" class="bg-slate-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <span class="text-slate-600 font-medium">📄 Hồ sơ thuyết minh tác phẩm:</span>
+              <a id="jf-doc-link" href="#" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800">Mở xem bài thuyết minh ↗</a>
+            </div>
+
+            <!-- 5 Criteria -->
+            <div class="space-y-4">
+              <!-- TC1 -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-sm font-bold text-slate-800">1. Đúng chủ đề & Chính xác lịch sử, quân phục, cờ Tổ quốc</label>
+                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc1">25</span> / 30đ</span>
+                </div>
+                <input type="range" id="rng-tc1" min="0" max="30" step="0.5" value="25" oninput="syncRubric()" class="w-full" />
+              </div>
+              <!-- TC2 -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-sm font-bold text-slate-800">2. Nghệ thuật, Bố cục, Màu sắc & Đóng khung gọn đẹp</label>
+                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc2">20</span> / 25đ</span>
+                </div>
+                <input type="range" id="rng-tc2" min="0" max="25" step="0.5" value="20" oninput="syncRubric()" class="w-full" />
+              </div>
+              <!-- TC3 -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-sm font-bold text-slate-800">3. Tính sáng tạo & Thông điệp “Trái tim màu xanh”</label>
+                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc3">16</span> / 20đ</span>
+                </div>
+                <input type="range" id="rng-tc3" min="0" max="20" step="0.5" value="16" oninput="syncRubric()" class="w-full" />
+              </div>
+              <!-- TC4 -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-sm font-bold text-slate-800">4. Bản thuyết minh, Phiếu giới thiệu & Giá đỡ 150cm</label>
+                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc4">12</span> / 15đ</span>
+                </div>
+                <input type="range" id="rng-tc4" min="0" max="15" step="0.5" value="12" oninput="syncRubric()" class="w-full" />
+              </div>
+              <!-- TC5 -->
+              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
+                <div class="flex justify-between items-center mb-1.5">
+                  <label class="text-sm font-bold text-slate-800">5. Tính tập thể lớp & Tiến độ nộp bài</label>
+                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc5">8</span> / 10đ</span>
+                </div>
+                <input type="range" id="rng-tc5" min="0" max="10" step="0.5" value="8" oninput="syncRubric()" class="w-full" />
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Nhận xét / Ghi chú của Giám khảo (tùy chọn)</label>
+              <textarea id="jf-comment" rows="2" placeholder="Nhập lời khen hoặc góp ý cho tác phẩm..."
+                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></textarea>
+            </div>
+
+            <div class="flex flex-wrap gap-3">
+              <button onclick="saveJudgeScore(false)" class="flex-1 py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
+                💾 Lưu Điểm Lớp Này
+              </button>
+              <button onclick="saveJudgeScore(true)" class="flex-1 py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow transition">
+                💾 Lưu & Sang Lớp Tiếp Theo →
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 3: BẢNG XẾP HẠNG ==================== -->
+    <section id="view-ranking" class="hidden space-y-6 no-print">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div>
+          <h2 class="text-xl font-extrabold text-emerald-950">🏆 Bảng Xếp Hạng Bình Chọn Trực Tuyến</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Cập nhật theo thời gian thực từ các lượt quét mã QR tại Triển lãm Sảnh A1</p>
+        </div>
+        <button onclick="loadPublicData()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
+          🔄 Làm mới số liệu
+        </button>
+      </div>
+
+      <!-- Top 3 Podium -->
+      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+
+      <!-- Full Ranking Table -->
+      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-emerald-900 text-white text-xs uppercase">
+                <th class="py-3 px-4">Hạng</th>
+                <th class="py-3 px-4">Lớp</th>
+                <th class="py-3 px-4">Hình thức</th>
+                <th class="py-3 px-4">Tên tác phẩm</th>
+                <th class="py-3 px-4 text-right">Lượt bình chọn</th>
+                <th class="py-3 px-4 text-center">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="ranking-tbody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 4: QUẢN TRỊ BTC & IN 35 THẺ QR ==================== -->
+    <section id="view-admin" class="hidden space-y-6">
+      <!-- Admin Auth Box -->
+      <div id="admin-login-panel" class="max-w-md mx-auto bg-white rounded-2xl p-6 shadow-sm border border-emerald-100 no-print">
+        <div class="text-center mb-4">
+          <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center text-2xl mx-auto mb-2">🛠️</div>
+          <h2 class="text-xl font-extrabold text-slate-900">Khu Vực Ban Tổ Chức & Thư Ký</h2>
+          <p class="text-xs text-slate-500 mt-1">Nhập mã PIN BTC để tổng hợp điểm BGK, đồng bộ Drive và In 35 Thẻ QR</p>
+        </div>
+        <div class="space-y-3">
+          <input type="password" id="admin-pin-input" placeholder="Nhập PIN BTC (Mặc định: 221226)"
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          <button onclick="loginAdmin()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-sm transition">
+            Xác Nhận Truy Cập BTC
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Content -->
+      <div id="admin-workspace" class="hidden space-y-6">
+        <!-- Quick Actions Toolbar -->
+        <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 space-y-4 no-print">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-emerald-950">Bảng Điều Khiển Ban Tổ Chức</h2>
+              <p class="text-xs text-slate-500">Tổng hợp điểm BGK + Khán giả, đồng bộ link thuyết minh Drive & In bộ 35 thẻ QR trưng bày</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="syncDrive()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+                🔄 Đồng bộ Thuyết minh Drive
+              </button>
+              <button onclick="exportSummaryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
+                📥 Xuất Excel (.csv) Tổng hợp
+              </button>
+              <button onclick="toggleQrPrintMode()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">
+                🖨️ Tạo & In 35 Thẻ QR
+              </button>
+            </div>
+          </div>
+
+          <!-- GAS Backend URL Config for GitHub Pages -->
+          <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2 items-end">
+            <div class="flex-1 w-full">
+              <label class="block text-xs font-bold text-slate-700 mb-1">Kết nối Google Apps Script API URL (dùng khi chạy từ GitHub Pages để lưu chung vào Google Sheets):</label>
+              <input type="text" id="gas-api-url-input" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+            </div>
+            <button onclick="saveGasApiUrl()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold whitespace-nowrap">
+              🔗 Lưu Kết Nối Sheets
+            </button>
+          </div>
+
+          <!-- QR Base URL Config -->
+          <div id="qr-builder-controls" class="hidden pt-4 border-t border-slate-100 space-y-3">
+            <div class="flex flex-col sm:flex-row gap-2 items-end">
+              <div class="flex-1 w-full">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Đường dẫn Web App sau khi Deploy (dùng để mã hóa vào 35 mã QR):</label>
+                <input type="text" id="qr-base-url" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono" />
+              </div>
+              <button onclick="generateAllQRCards()" class="px-4 py-2 rounded-xl bg-emerald-800 text-white text-xs font-bold whitespace-nowrap">
+                Tạo 35 Mã QR Ngay
+              </button>
+              <button onclick="window.print()" class="px-4 py-2 rounded-xl bg-rose-600 text-white text-xs font-bold whitespace-nowrap">
+                🖨️ In / Lưu PDF (A4)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- QR Printable Area -->
+        <div id="qr-print-section" class="hidden print-only-area">
+          <div id="qr-print-grid" class="qr-print-grid grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- Secretary Master Table -->
+        <div id="admin-table-section" class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden no-print">
+          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="font-extrabold text-sm text-slate-800">📊 Bảng Tổng Hợp Điểm (Thư ký: 70% BGK + 30% Bình chọn)</h3>
+            <span class="text-xs text-slate-400">Bấm "Sửa" để điền tên tác phẩm/ảnh/tóm tắt còn thiếu</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-800 text-white text-xs">
+                  <th class="py-2.5 px-3">STT</th>
+                  <th class="py-2.5 px-3">Lớp</th>
+                  <th class="py-2.5 px-3">Hình thức</th>
+                  <th class="py-2.5 px-3">Tên tác phẩm</th>
+                  <th class="py-2.5 px-3 text-center">Số BGK</th>
+                  <th class="py-2.5 px-3 text-right">TB BGK</th>
+                  <th class="py-2.5 px-3 text-right">Phiếu QR</th>
+                  <th class="py-2.5 px-3 text-right">Tổng hợp</th>
+                  <th class="py-2.5 px-3 text-center">Cập nhật</th>
+                </tr>
+              </thead>
+              <tbody id="admin-summary-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- MODAL: XEM CHI TIẾT & BÌNH CHỌN -->
+  <div id="vote-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-emerald-100">
+      <div class="hero-gradient text-white p-4 sm:p-5 flex items-start justify-between gap-3 sticky top-0 z-10">
+        <div>
+          <div class="flex items-center gap-2">
+            <span id="vm-lop" class="px-2.5 py-0.5 rounded-md bg-amber-400 text-emerald-950 font-black text-xs"></span>
+            <span id="vm-hinhthuc" class="text-xs text-emerald-100 font-semibold"></span>
+          </div>
+          <h3 id="vm-tentacpham" class="text-lg font-extrabold mt-1 leading-snug"></h3>
+        </div>
+        <button onclick="closeVoteModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 space-y-4">
+        <!-- Image preview if available -->
+        <div id="vm-img-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+          <img id="vm-img" src="" alt="Ảnh tác phẩm" class="w-full max-h-64 object-contain mx-auto" />
+        </div>
+
+        <!-- Summary / Presentation -->
+        <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-100 space-y-2">
+          <div class="text-xs font-extrabold text-emerald-900 uppercase">📖 Giới thiệu & Thuyết minh tác phẩm</div>
+          <p id="vm-tomtat" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
+          <div class="pt-1 flex flex-wrap gap-2">
+            <a id="vm-doc-btn" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
+              📄 Xem File Thuyết Minh Chi Tiết ↗
+            </a>
+            <span id="vm-votes-badge" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold"></span>
+          </div>
+        </div>
+
+        <!-- Vote Form -->
+        <div class="border-t border-slate-100 pt-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-extrabold text-slate-900">❤️ Bình chọn tác phẩm (Ấn 2 lần để bỏ chọn)</h4>
+            <span id="vm-quota-note" class="text-[11px] font-bold text-amber-700"></span>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Bạn là (tùy chọn)</label>
+              <select id="v-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+                <option value="Học sinh">Học sinh</option>
+                <option value="Giáo viên / Cán bộ">Giáo viên / Cán bộ</option>
+                <option value="Phụ huynh học sinh">Phụ huynh học sinh</option>
+                <option value="Khách tham quan">Khách tham quan</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp / Đơn vị / SĐT (tùy chọn)</label>
+              <input type="text" id="v-contact" placeholder="VD: 10D1 hoặc 0987..."
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên (tùy chọn)</label>
+            <input type="text" id="v-name" placeholder="Nhập họ và tên của bạn..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          </div>
+
+          <div>
+            <label class="block text-xs font-bold text-slate-700 mb-1">Lời nhắn / Cảm nhận (tùy chọn)</label>
+            <input type="text" id="v-note" placeholder="Gửi lời chúc tới tập thể lớp..."
+              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          </div>
+
+          <button id="v-submit-btn" onclick="submitVoteAction()"
+            class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-lg shadow-rose-600/20 transition">
+            ❤️ BÌNH CHỌN TÁC PHẨM NÀY
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: SỬA THÔNG TIN TÁC PHẨM (BTC) -->
+  <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+        <h3 class="font-extrabold text-base text-slate-900">✏️ Cập nhật thông tin lớp <span id="em-lop" class="text-emerald-800"></span></h3>
+        <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
+      </div>
+      <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hình thức</label>
+          <select id="em-hinhthuc" class="w-full px-3 py-2 rounded-xl border border-slate-200">
+            <option value="Tranh vẽ A1">Tranh vẽ A1</option>
+            <option value="Báo tường A0">Báo tường A0</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Tên tác phẩm</label>
+          <input type="text" id="em-tentacpham" class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Phiếu giới thiệu ngắn (5–7 dòng)</label>
+          <textarea id="em-tomtat" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Link Ảnh tác phẩm (Google Drive hoặc URL ảnh)</label>
+          <input type="text" id="em-linkanh" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Link Bài thuyết minh (Google Drive)</label>
+          <input type="text" id="em-linkdoc" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
+        </div>
+      </div>
+      <div class="flex gap-2 pt-2">
+        <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Hủy</button>
+        <button onclick="saveEditModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-xs">Lưu Thay Đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <footer class="bg-white border-t border-emerald-100 py-4 text-center text-xs text-slate-500 no-print mt-8">
+    Triển lãm “Trái Tim Màu Xanh” 2026–2027 • Liên chi đoàn Trung tâm GD&ĐT Văn hóa – Trường Cao đẳng Nghề số 1 – BQP
+  </footer>
+
+  <script>
+    const INITIAL_LOP_PARAM = (function() {
+      let raw = '<?= initialLop ?>';
+      if (raw.indexOf('<' + '?=') !== -1) raw = '';
+      if (!raw) {
+        const params = new URLSearchParams(window.location.search);
+        raw = params.get('lop') || '';
+      }
+      return raw.trim().toUpperCase();
+    })();
+
+    const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+    const DEFAULT_GAS_API_URL = '';
+
+    function getGasApiUrl() {
+      const params = new URLSearchParams(window.location.search);
+      const apiParam = params.get('api');
+      if (apiParam) {
+        localStorage.setItem('ttmx_gas_api_url', apiParam.trim());
+        return apiParam.trim();
+      }
+      return localStorage.getItem('ttmx_gas_api_url') || DEFAULT_GAS_API_URL;
+    }
+
+    function saveGasApiUrl() {
+      const val = (document.getElementById('gas-api-url-input').value || '').trim();
+      localStorage.setItem('ttmx_gas_api_url', val);
+      showToast(val ? 'Đã lưu link API Google Sheets! Đang tải lại dữ liệu...' : 'Đã chuyển về chế độ Demo nội bộ.', 'info');
+      setTimeout(() => location.reload(), 800);
+    }
+
+    // Fallback data khi mở xem thử trực tiếp file HTML trên máy tính
+    const LOCAL_FALLBACK_ARTWORKS = [
+      { stt: 1, lop: '10D1', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Hào Khí Việt Nam - Vững Bước quân kì', votes: 18 },
+      { stt: 2, lop: '10D2', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 7 },
+      { stt: 3, lop: '10D3', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Trái tim màu xanh', votes: 24 },
+      { stt: 4, lop: '10D4', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tiếp bước truyền thống, vững bước tương lai', votes: 14 },
+      { stt: 5, lop: '10D5', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '22/12 - Vang mãi bản hùng ca người lính Việt Nam', votes: 19 },
+      { stt: 6, lop: '10D6', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong trái tim người lính', votes: 11 },
+      { stt: 7, lop: '10D7', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân thầy cô - Thắp sáng ước mơ', votes: 16 },
+      { stt: 8, lop: '10D8', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 5 },
+      { stt: 9, lop: '10D9', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Áo lính và bụi phấn', votes: 22 },
+      { stt: 10, lop: '10D10', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân quá khứ - kiến tạo tương lai', votes: 13 },
+      { stt: 11, lop: '10D11', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người thầy lớp nghề', votes: 27 },
+      { stt: 12, lop: '10D12', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Vững tay súng - Sáng trang đời', votes: 12 },
+      { stt: 13, lop: '10D13', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Giữ vững chủ quyền biển đảo Việt Nam', votes: 20 },
+      { stt: 14, lop: '10D14', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 6 },
+      { stt: 15, lop: '10D15', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Quân đội nhân dân Việt Nam', votes: 15 },
+      { stt: 16, lop: '10D16', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sáng mãi phẩm chất bộ đội Cụ Hồ', votes: 14 },
+      { stt: 17, lop: '10D17', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Từ lời Người đến bước chân người lính', votes: 17 },
+      { stt: 18, lop: '11B1', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Bộ đội Cụ Hồ – Vững bước dưới cờ Tổ quốc', votes: 21 },
+      { stt: 19, lop: '11B2', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong tim – Tự hào biên cương, hải đảo', votes: 19 },
+      { stt: 20, lop: '11B3', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 8 },
+      { stt: 21, lop: '11B4', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc màu áo lính - Sáng mãi niềm tin', votes: 15 },
+      { stt: 22, lop: '11B5', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 9 },
+      { stt: 23, lop: '11B6', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc xanh người lính - Niềm tự hào dân tộc', votes: 18 },
+      { stt: 24, lop: '11B7', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'DẤU CHÂN QUÂN HÀNH', votes: 23 },
+      { stt: 25, lop: '11B8', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'NƠI ĐẦU SÓNG - GIỮ TRỌN VẸN TỔ QUỐC', votes: 25 },
+      { stt: 26, lop: '11B9', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 4 },
+      { stt: 27, lop: '11B10', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ngọn cờ Cụ Hồ, ngàn năm rực sáng', votes: 16 },
+      { stt: 28, lop: '11B11', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'TỪ KHÓI LỬA ĐẾN HÒA BÌNH', votes: 14 },
+      { stt: 29, lop: '11B12', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 7 },
+      { stt: 30, lop: '12B1', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người lính Việt Nam – Từ khói lửa chiến tranh đến bầu trời hòa bình', votes: 29 },
+      { stt: 31, lop: '12B2', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ánh xanh truyền lửa, vững bước tương lai', votes: 20 },
+      { stt: 32, lop: '12B3', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'VỮNG BƯỚC DƯỚI LÁ CỜ QUÂN ĐỘI NHÂN DÂN VIỆT NAM', votes: 18 },
+      { stt: 33, lop: '12B4', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người gieo mầm xanh', votes: 26 },
+      { stt: 34, lop: '12B5', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Mảnh ghép tự hào', votes: 15 },
+      { stt: 35, lop: '12B6', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Viết tiếp màu xanh hòa bình', votes: 21 }
+    ];
+
+    const STATE = {
+      artworks: [],
+      judges: [],
+      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 3, weightBgk: 0.7, weightVote: 0.3 },
+      driveFolderUrl: 'https://drive.google.com/drive/folders/1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6',
+      currentFilter: 'ALL',
+      activeTab: 'gallery',
+      activeModalLop: null,
+      judgeAuth: null, // { judgeName, pin, role, myScores }
+      judgeFilter: 'ALL',
+      judgeSelectedLop: null,
+      adminPin: null,
+      adminRows: [],
+      qrModeVisible: false,
+      votingLops: new Set()
+    };
+
+    function getDeviceToken() {
+      let tk = localStorage.getItem('ttmx_device_token');
+      if (!tk) {
+        const m = document.cookie.match(/(?:^|;\s*)ttmx_device_token=([^;]+)/);
+        if (m) tk = decodeURIComponent(m[1]);
+      }
+      if (!tk) {
+        tk = 'dev_' + Math.random().toString(36).slice(2) + Date.now().toString(36);
+      }
+      localStorage.setItem('ttmx_device_token', tk);
+      document.cookie = 'ttmx_device_token=' + encodeURIComponent(tk) + '; max-age=31536000; path=/; SameSite=Lax';
+      return tk;
+    }
+
+    function getLocalVotedClasses() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('ttmx_voted_classes') || '[]');
+        return Array.isArray(raw) ? [...new Set(raw)].slice(0, 3) : [];
+      } catch (e) {
+        return [];
+      }
+    }
+
+    function setLocalVotedClasses(list) {
+      const clean = Array.isArray(list) ? [...new Set(list)].slice(0, 3) : [];
+      localStorage.setItem('ttmx_voted_classes', JSON.stringify(clean));
+      updateQuotaBadge();
+    }
+
+    function updateQuotaBadge() {
+      const voted = getLocalVotedClasses();
+      const used = voted.length;
+      const max = Math.min(3, Number(STATE.config.maxVotesPerUser) || 3);
+      document.getElementById('user-vote-quota').textContent = `Đã chọn ${used} / ${max} phiếu`;
+
+      const pillsEl = document.getElementById('selected-votes-pills');
+      if (pillsEl) {
+        if (voted.length === 0) {
+          pillsEl.innerHTML = `<span class="text-slate-500 italic">Chưa chọn tác phẩm nào (còn ${max} phiếu)</span>`;
+        } else {
+          pillsEl.innerHTML = `<span class="font-bold text-emerald-900 mr-1">Đã chọn (${used}/${max}):</span>` +
+            voted.map(lop => `
+              <button type="button" onclick="directToggleVote('${escapeHtml(lop)}', event)"
+                title="Nhấn để bỏ chọn lớp ${escapeHtml(lop)}"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-rose-600 hover:bg-rose-700 text-white font-bold text-[11px] shadow-sm transition">
+                ❤️ ${escapeHtml(lop)} <span class="opacity-80">✕</span>
+              </button>
+            `).join('');
+        }
+      }
+    }
+
+    function showToast(msg, type = 'success') {
+      const el = document.getElementById('toast');
+      el.className = 'fixed bottom-5 right-5 z-50 max-w-sm rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold text-white transition-all no-print ' +
+        (type === 'error' ? 'bg-rose-600' : type === 'info' ? 'bg-slate-800' : 'bg-emerald-700');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
+    }
+
+    function callGas(fnName, ...args) {
+      if (IS_GAS) {
+        return new Promise((resolve, reject) => {
+          google.script.run
+            .withSuccessHandler(resolve)
+            .withFailureHandler(err => reject(err))
+            [fnName](...args);
+        });
+      }
+      const apiUrl = getGasApiUrl();
+      if (apiUrl) {
+        return fetch(apiUrl, {
+          method: 'POST',
+          body: JSON.stringify({ fn: fnName, args: args })
+        }).then(async r => {
+          const txt = await r.text();
+          try {
+            return JSON.parse(txt);
+          } catch (e) {
+            throw new Error('Phản hồi không hợp lệ từ Google Apps Script.');
+          }
+        });
+      }
+      return Promise.resolve(localMockBackend(fnName, ...args));
+    }
+
+    function localMockBackend(fnName, ...args) {
+      if (fnName === 'getPublicDashboardData') {
+        const savedArts = JSON.parse(localStorage.getItem('ttmx_demo_arts') || 'null') || LOCAL_FALLBACK_ARTWORKS.map(x => ({
+          ...x,
+          tomtat: x.tentacpham ? `Tác phẩm "${x.tentacpham}" do tập thể lớp ${x.lop} thực hiện chào mừng 82 năm Ngày thành lập QĐND Việt Nam.` : '',
+          linkAnh: '',
+          linkThuyetMinh: STATE.driveFolderUrl
+        }));
+        localStorage.setItem('ttmx_demo_arts', JSON.stringify(savedArts));
+        return {
+          ok: true,
+          config: STATE.config,
+          artworks: savedArts,
+          judges: [
+            { name: 'Hoàng Vũ Vân Hoa', role: 'Trưởng BTC' },
+            { name: 'Dương Thị Thoa', role: 'Phó Trưởng Khoa / BGK' },
+            { name: 'Giám khảo 3', role: 'Thành viên BGK' }
+          ],
+          driveFolderUrl: STATE.driveFolderUrl
+        };
+      }
+      if (fnName === 'toggleVote' || fnName === 'submitVote') {
+        const p = args[0];
+        let voted = getLocalVotedClasses();
+        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const item = arts.find(a => a.lop === p.lop);
+        if (voted.includes(p.lop)) {
+          voted = voted.filter(c => c !== p.lop);
+          if (item) item.votes = Math.max(0, (item.votes || 0) - 1);
+          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+          return {
+            ok: true,
+            action: 'removed',
+            lop: p.lop,
+            message: `Đã bỏ bình chọn tác phẩm lớp ${p.lop}.`,
+            votedClasses: voted,
+            newVotes: item ? item.votes : 0
+          };
+        }
+        const maxV = Math.min(3, Number(STATE.config.maxVotesPerUser) || 3);
+        if (voted.length >= maxV) {
+          return {
+            ok: false,
+            message: `Mỗi điện thoại chỉ được bình chọn tối đa ${maxV} phiếu cho ${maxV} tác phẩm (${voted.join(', ')}). Hãy nhấn lại vào lớp đã chọn để bỏ chọn nếu muốn đổi!`
+          };
+        }
+        if (item) item.votes = (item.votes || 0) + 1;
+        localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+        return {
+          ok: true,
+          action: 'added',
+          lop: p.lop,
+          message: `Đã bình chọn cho tác phẩm lớp ${p.lop}! (Nhấn lần nữa để bỏ chọn)`,
+          votedClasses: [...voted, p.lop],
+          newVotes: item ? item.votes : 1
+        };
+      }
+      if (fnName === 'authenticateJudge') {
+        const [name, pin] = args;
+        const pins = { 'Hoàng Vũ Vân Hoa': '1111', 'Dương Thị Thoa': '2222', 'Giám khảo 3': '3333' };
+        if (pins[name] !== pin) return { ok: false, message: 'Sai PIN (Demo: Hoa=1111, Thoa=2222, GK3=3333)' };
+        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        return { ok: true, judgeName: name, role: 'BGK (Demo)', myScores: allScores[name] || {} };
+      }
+      if (fnName === 'submitJudgeScore') {
+        const p = args[0];
+        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        if (!allScores[p.judgeName]) allScores[p.judgeName] = {};
+        const tong = Number(p.tc1) + Number(p.tc2) + Number(p.tc3) + Number(p.tc4) + Number(p.tc5);
+        allScores[p.judgeName][p.lop] = { ...p, tong };
+        localStorage.setItem('ttmx_demo_scores', JSON.stringify(allScores));
+        return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/100 điểm - Demo).`, saved: allScores[p.judgeName][p.lop] };
+      }
+      if (fnName === 'getAdminSummary') {
+        if (args[0] !== '221226') return { ok: false, message: 'Sai PIN BTC (Mặc định: 221226)' };
+        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        let maxV = Math.max(1, ...arts.map(a => a.votes || 0));
+        const rows = arts.map(a => {
+          let sum = 0, cnt = 0;
+          Object.values(allScores).forEach(jMap => { if (jMap[a.lop]) { sum += jMap[a.lop].tong; cnt++; } });
+          const bgkAvg = cnt ? Math.round((sum / cnt) * 100) / 100 : 0;
+          const voteScaled = ((a.votes || 0) / maxV) * 100;
+          const finalScore = Math.round((bgkAvg * 0.7 + voteScaled * 0.3) * 100) / 100;
+          return { ...a, judgeCount: cnt, bgkAvg, finalScore };
+        });
+        return { ok: true, rows };
+      }
+      if (fnName === 'syncDrivePresentations') {
+        return { ok: true, message: 'Chế độ Demo: Khi deploy lên Google Apps Script, nút này sẽ tự quét folder Drive thật!' };
+      }
+      if (fnName === 'updateArtworkMeta') {
+        const [pin, item] = args;
+        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const idx = arts.findIndex(a => a.lop === item.lop);
+        if (idx >= 0) {
+          arts[idx] = { ...arts[idx], ...item };
+          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+        }
+        return { ok: true, message: `Đã cập nhật lớp ${item.lop}.` };
+      }
+    }
+
+    async function loadPublicData() {
+      try {
+        const res = await callGas('getPublicDashboardData', getDeviceToken());
+        if (!res || !res.ok) return;
+        STATE.artworks = res.artworks || [];
+        STATE.judges = res.judges || [];
+        STATE.config = res.config || STATE.config;
+        STATE.driveFolderUrl = res.driveFolderUrl || STATE.driveFolderUrl;
+
+        if ((IS_GAS || getGasApiUrl()) && Array.isArray(res.myVotedClasses)) {
+          setLocalVotedClasses(res.myVotedClasses);
+        }
+
+        const sel = document.getElementById('judge-select');
+        sel.innerHTML = STATE.judges.map(j => `<option value="${escapeHtml(j.name)}">${escapeHtml(j.name)} (${escapeHtml(j.role)})</option>`).join('');
+
+        updateQuotaBadge();
+        renderGallery();
+        renderRanking();
+        if (STATE.judgeAuth) renderJudgeClassList();
+
+        if (INITIAL_LOP_PARAM && !window._openedInitialLop) {
+          window._openedInitialLop = true;
+          const exists = STATE.artworks.find(a => a.lop === INITIAL_LOP_PARAM);
+          if (exists) openVoteModal(INITIAL_LOP_PARAM);
+        }
+      } catch (err) {
+        showToast('Lỗi tải dữ liệu: ' + err.message, 'error');
+      }
+    }
+
+    function switchTab(tab) {
+      STATE.activeTab = tab;
+      ['gallery', 'judge', 'ranking', 'admin'].forEach(t => {
+        document.getElementById('view-' + t).classList.toggle('hidden', t !== tab);
+        document.getElementById('tab-' + t).classList.toggle('active', t === tab);
+      });
+      if (tab === 'ranking') renderRanking();
+    }
+
+    function setFilter(f) {
+      STATE.currentFilter = f;
+      document.querySelectorAll('.filter-pill').forEach(btn => {
+        const active = btn.dataset.filter === f;
+        btn.className = 'filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold transition ' +
+          (active ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700 hover:bg-emerald-50');
+      });
+      renderGallery();
+    }
+
+    function renderGallery() {
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const votedList = getLocalVotedClasses();
+
+      const filtered = STATE.artworks.filter(a => {
+        if (STATE.currentFilter === '10' && a.khoi !== '10') return false;
+        if (STATE.currentFilter === '11' && a.khoi !== '11') return false;
+        if (STATE.currentFilter === '12' && a.khoi !== '12') return false;
+        if (STATE.currentFilter === 'TRANH' && !a.hinhthuc.toLowerCase().includes('tranh')) return false;
+        if (STATE.currentFilter === 'BAOTUONG' && !a.hinhthuc.toLowerCase().includes('báo')) return false;
+        if (q) {
+          const matchLop = a.lop.toLowerCase().includes(q);
+          const matchName = (a.tentacpham || '').toLowerCase().includes(q);
+          if (!matchLop && !matchName) return false;
+        }
+        return true;
+      });
+
+      const grid = document.getElementById('gallery-grid');
+      if (filtered.length === 0) {
+        grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">Không tìm thấy tác phẩm phù hợp.</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered.map(a => {
+        const isBao = a.hinhthuc.toLowerCase().includes('báo');
+        const hasTitle = Boolean(a.tentacpham);
+        const isVoted = votedList.includes(a.lop);
+        const thumbHtml = a.linkAnh
+          ? `<img src="${escapeHtml(a.linkAnh)}" alt="${escapeHtml(a.lop)}" class="w-full h-40 object-cover">`
+          : `<div class="w-full h-40 hero-gradient flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+               <div class="absolute right-2 bottom-0 text-6xl text-white/10 font-black">★</div>
+               <span class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">${escapeHtml(a.hinhthuc)}</span>
+               <div class="text-2xl font-black text-white">Lớp ${escapeHtml(a.lop)}</div>
+               <div class="text-[11px] text-emerald-100 mt-1">Triển lãm Trái tim màu xanh</div>
+             </div>`;
+
+        return `
+          <div class="bg-white rounded-2xl overflow-hidden shadow-sm border border-emerald-100 card-hover flex flex-col">
+            <div class="relative cursor-pointer" onclick="openVoteModal('${escapeHtml(a.lop)}')">
+              ${thumbHtml}
+              <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-white/95 text-emerald-950 font-black text-xs shadow">
+                ${escapeHtml(a.lop)}
+              </span>
+              <span class="absolute top-2.5 right-2.5 px-2.5 py-1 rounded-lg ${isBao ? 'bg-amber-500 text-white' : 'bg-emerald-700 text-white'} font-bold text-[11px] shadow">
+                ${isBao ? '📰 Báo tường' : '🎨 Tranh A1'}
+              </span>
+            </div>
+            <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+              <div>
+                <h3 class="font-bold text-sm leading-snug ${hasTitle ? 'text-slate-900' : 'text-slate-400 italic'}">
+                  ${hasTitle ? escapeHtml(a.tentacpham) : '(Đang cập nhật tên tác phẩm)'}
+                </h3>
+              </div>
+              <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
+                <button type="button" onclick="directToggleVote('${escapeHtml(a.lop)}', event)"
+                  title="${isVoted ? 'Nhấn lần nữa để bỏ chọn' : 'Nhấn để bình chọn trực tiếp'}"
+                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition select-none cursor-pointer ${
+                    isVoted
+                      ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
+                      : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'
+                  }">
+                  <span>${isVoted ? '❤️' : '🤍'}</span>
+                  <span>${a.votes !== null ? `${a.votes} bình chọn` : (isVoted ? 'Đã chọn' : 'Bình chọn')}</span>
+                  ${isVoted ? '<span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md">✓</span>' : ''}
+                </button>
+                <button type="button" onclick="openVoteModal('${escapeHtml(a.lop)}')"
+                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200">
+                  Xem chi tiết
+                </button>
+              </div>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function openVoteModal(lop) {
+      const a = STATE.artworks.find(x => x.lop === lop);
+      if (!a) return;
+      STATE.activeModalLop = lop;
+
+      document.getElementById('vm-lop').textContent = 'LỚP ' + a.lop;
+      document.getElementById('vm-hinhthuc').textContent = a.hinhthuc;
+      document.getElementById('vm-tentacpham').textContent = a.tentacpham || `Tác phẩm lớp ${a.lop} (Đang cập nhật tên)`;
+      document.getElementById('vm-tomtat').textContent = a.tomtat || `Tác phẩm do tập thể lớp ${a.lop} thực hiện hướng về hình tượng “Bộ đội Cụ Hồ” và tri ân các thầy giáo mặc áo lính Trường CĐN số 1 – BQP nhân kỷ niệm 82 năm Ngày thành lập QĐND Việt Nam.`;
+
+      const imgWrap = document.getElementById('vm-img-wrap');
+      if (a.linkAnh) {
+        document.getElementById('vm-img').src = a.linkAnh;
+        imgWrap.classList.remove('hidden');
+      } else {
+        imgWrap.classList.add('hidden');
+      }
+
+      const docBtn = document.getElementById('vm-doc-btn');
+      docBtn.href = a.linkThuyetMinh || STATE.driveFolderUrl;
+
+      document.getElementById('vm-votes-badge').textContent = a.votes !== null ? `❤️ ${a.votes} lượt bình chọn` : '🔒 Bình chọn ẩn';
+
+      const voted = getLocalVotedClasses();
+      const maxV = STATE.config.maxVotesPerUser || 3;
+      document.getElementById('vm-quota-note').textContent = `Còn ${Math.max(0, maxV - voted.length)}/${maxV} lượt`;
+
+      // Pre-fill saved user info if available
+      document.getElementById('v-role').value = localStorage.getItem('ttmx_u_role') || 'Học sinh';
+      document.getElementById('v-name').value = localStorage.getItem('ttmx_u_name') || '';
+      document.getElementById('v-contact').value = localStorage.getItem('ttmx_u_contact') || '';
+      document.getElementById('v-note').value = '';
+
+      const submitBtn = document.getElementById('v-submit-btn');
+      if (voted.includes(lop)) {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '💔 BỎ BÌNH CHỌN TÁC PHẨM NÀY';
+        submitBtn.className = 'w-full py-3 rounded-xl bg-slate-200 hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-extrabold text-sm transition';
+      } else {
+        submitBtn.disabled = false;
+        submitBtn.textContent = '❤️ BÌNH CHỌN TÁC PHẨM NÀY';
+        submitBtn.className = 'w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-lg shadow-rose-600/20 transition';
+      }
+
+      document.getElementById('vote-modal').classList.remove('hidden');
+    }
+
+    function closeVoteModal() {
+      document.getElementById('vote-modal').classList.add('hidden');
+    }
+
+    async function directToggleVote(lop, ev) {
+      if (ev) ev.stopPropagation();
+      if (STATE.votingLops.has(lop)) return;
+      STATE.votingLops.add(lop);
+
+      const vaiTro = localStorage.getItem('ttmx_u_role') || 'Khách / Học sinh';
+      const hoTen = localStorage.getItem('ttmx_u_name') || '';
+      const donViSdt = localStorage.getItem('ttmx_u_contact') || '';
+
+      try {
+        const res = await callGas('toggleVote', {
+          lop,
+          vaiTro,
+          hoTen,
+          donViSdt,
+          ghiChu: '',
+          deviceToken: getDeviceToken()
+        });
+        if (!res.ok) {
+          showToast(res.message, 'error');
+          return;
+        }
+        setLocalVotedClasses(res.votedClasses || []);
+        const art = STATE.artworks.find(x => x.lop === lop);
+        if (art && art.votes !== null && typeof res.newVotes === 'number') {
+          art.votes = res.newVotes;
+        }
+        renderGallery();
+        renderRanking();
+        showToast(res.message, res.action === 'removed' ? 'info' : 'success');
+      } catch (err) {
+        showToast('Lỗi kết nối: ' + err.message, 'error');
+      } finally {
+        STATE.votingLops.delete(lop);
+      }
+    }
+
+    async function submitVoteAction() {
+      const lop = STATE.activeModalLop;
+      if (!lop || STATE.votingLops.has(lop)) return;
+      const vaiTro = document.getElementById('v-role').value.trim();
+      const hoTen = document.getElementById('v-name').value.trim();
+      const donViSdt = document.getElementById('v-contact').value.trim();
+      const ghiChu = document.getElementById('v-note').value.trim();
+
+      if (vaiTro) localStorage.setItem('ttmx_u_role', vaiTro);
+      if (hoTen) localStorage.setItem('ttmx_u_name', hoTen);
+      if (donViSdt) localStorage.setItem('ttmx_u_contact', donViSdt);
+
+      const btn = document.getElementById('v-submit-btn');
+      btn.disabled = true;
+      btn.textContent = 'Đang xử lý...';
+      STATE.votingLops.add(lop);
+
+      try {
+        const res = await callGas('toggleVote', {
+          lop, vaiTro, hoTen, donViSdt, ghiChu, deviceToken: getDeviceToken()
+        });
+        if (!res.ok) {
+          showToast(res.message, 'error');
+          openVoteModal(lop);
+          return;
+        }
+        setLocalVotedClasses(res.votedClasses || []);
+        const art = STATE.artworks.find(x => x.lop === lop);
+        if (art && art.votes !== null && typeof res.newVotes === 'number') {
+          art.votes = res.newVotes;
+        }
+        showToast(res.message, res.action === 'removed' ? 'info' : 'success');
+        renderGallery();
+        renderRanking();
+        openVoteModal(lop);
+      } catch (err) {
+        showToast('Lỗi kết nối: ' + err.message, 'error');
+        openVoteModal(lop);
+      } finally {
+        STATE.votingLops.delete(lop);
+      }
+    }
+
+    // ==================== JUDGE SCORING LOGIC ====================
+    async function loginJudge() {
+      const judgeName = document.getElementById('judge-select').value;
+      const pin = document.getElementById('judge-pin').value.trim();
+      if (!judgeName || !pin) {
+        showToast('Vui lòng chọn Giám khảo và nhập mã PIN.', 'error');
+        return;
+      }
+      try {
+        const res = await callGas('authenticateJudge', judgeName, pin);
+        if (!res.ok) {
+          showToast(res.message, 'error');
+          return;
+        }
+        STATE.judgeAuth = { judgeName, pin, role: res.role, myScores: res.myScores || {} };
+        document.getElementById('judge-login-panel').classList.add('hidden');
+        document.getElementById('judge-workspace').classList.remove('hidden');
+        document.getElementById('judge-active-name').textContent = `${judgeName} (${res.role})`;
+        renderJudgeClassList();
+        const firstTodo = STATE.artworks.find(a => !STATE.judgeAuth.myScores[a.lop]) || STATE.artworks[0];
+        if (firstTodo) selectJudgeClass(firstTodo.lop);
+        showToast('Đăng nhập Giám khảo thành công!', 'success');
+      } catch (err) {
+        showToast('Lỗi đăng nhập: ' + err.message, 'error');
+      }
+    }
+
+    function logoutJudge() {
+      STATE.judgeAuth = null;
+      document.getElementById('judge-pin').value = '';
+      document.getElementById('judge-workspace').classList.add('hidden');
+      document.getElementById('judge-login-panel').classList.remove('hidden');
+    }
+
+    function setJudgeFilter(jf) {
+      STATE.judgeFilter = jf;
+      ['ALL', 'TODO', 'DONE'].forEach(k => {
+        document.getElementById('jf-' + k).className = 'flex-1 py-1.5 rounded-lg text-xs font-bold ' +
+          (k === jf ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700');
+      });
+      renderJudgeClassList();
+    }
+
+    function renderJudgeClassList() {
+      if (!STATE.judgeAuth) return;
+      const myScores = STATE.judgeAuth.myScores;
+      const doneCount = Object.keys(myScores).length;
+      const total = STATE.artworks.length || 35;
+
+      document.getElementById('judge-progress-text').textContent = `${doneCount} / ${total} lớp`;
+      document.getElementById('judge-progress-bar').style.width = Math.round((doneCount / total) * 100) + '%';
+
+      const items = STATE.artworks.filter(a => {
+        const done = Boolean(myScores[a.lop]);
+        if (STATE.judgeFilter === 'TODO' && done) return false;
+        if (STATE.judgeFilter === 'DONE' && !done) return false;
+        return true;
+      });
+
+      document.getElementById('judge-class-list').innerHTML = items.map(a => {
+        const sc = myScores[a.lop];
+        const active = STATE.judgeSelectedLop === a.lop;
+        return `
+          <button onclick="selectJudgeClass('${escapeHtml(a.lop)}')"
+            class="w-full text-left px-3 py-2.5 rounded-xl border transition flex items-center justify-between gap-2 ${active ? 'border-emerald-700 bg-emerald-50' : 'border-slate-100 hover:bg-slate-50'}">
+            <div class="min-w-0">
+              <div class="font-extrabold text-xs text-slate-900">${escapeHtml(a.lop)} <span class="font-normal text-slate-400">• ${escapeHtml(a.hinhthuc)}</span></div>
+              <div class="text-[11px] text-slate-500 truncate">${escapeHtml(a.tentacpham || 'Chưa cập nhật tên')}</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-md text-[11px] font-bold ${sc ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+              ${sc ? sc.tong + 'đ' : 'Chưa chấm'}
+            </span>
+          </button>`;
+      }).join('');
+    }
+
+    function selectJudgeClass(lop) {
+      const a = STATE.artworks.find(x => x.lop === lop);
+      if (!a || !STATE.judgeAuth) return;
+      STATE.judgeSelectedLop = lop;
+
+      document.getElementById('judge-form-empty').classList.add('hidden');
+      document.getElementById('judge-form-content').classList.remove('hidden');
+
+      document.getElementById('jf-lop').textContent = 'LỚP ' + a.lop;
+      document.getElementById('jf-hinhthuc').textContent = a.hinhthuc;
+      document.getElementById('jf-tentacpham').textContent = a.tentacpham || `(Lớp ${a.lop} chưa cập nhật tên tác phẩm)`;
+      document.getElementById('jf-doc-link').href = a.linkThuyetMinh || STATE.driveFolderUrl;
+
+      const existing = STATE.judgeAuth.myScores[lop];
+      document.getElementById('rng-tc1').value = existing ? existing.tc1 : 25;
+      document.getElementById('rng-tc2').value = existing ? existing.tc2 : 20;
+      document.getElementById('rng-tc3').value = existing ? existing.tc3 : 16;
+      document.getElementById('rng-tc4').value = existing ? existing.tc4 : 12;
+      document.getElementById('rng-tc5').value = existing ? existing.tc5 : 8;
+      document.getElementById('jf-comment').value = existing ? (existing.nhanXet || '') : '';
+      syncRubric();
+      renderJudgeClassList();
+    }
+
+    function syncRubric() {
+      let sum = 0;
+      [1, 2, 3, 4, 5].forEach(i => {
+        const v = Number(document.getElementById('rng-tc' + i).value) || 0;
+        document.getElementById('val-tc' + i).textContent = v;
+        sum += v;
+      });
+      document.getElementById('jf-total').textContent = sum;
+    }
+
+    async function saveJudgeScore(goNext) {
+      if (!STATE.judgeAuth || !STATE.judgeSelectedLop) return;
+      const payload = {
+        judgeName: STATE.judgeAuth.judgeName,
+        pin: STATE.judgeAuth.pin,
+        lop: STATE.judgeSelectedLop,
+        tc1: Number(document.getElementById('rng-tc1').value),
+        tc2: Number(document.getElementById('rng-tc2').value),
+        tc3: Number(document.getElementById('rng-tc3').value),
+        tc4: Number(document.getElementById('rng-tc4').value),
+        tc5: Number(document.getElementById('rng-tc5').value),
+        nhanXet: document.getElementById('jf-comment').value.trim()
+      };
+      try {
+        const res = await callGas('submitJudgeScore', payload);
+        if (!res.ok) {
+          showToast(res.message, 'error');
+          return;
+        }
+        STATE.judgeAuth.myScores[STATE.judgeSelectedLop] = res.saved;
+        showToast(res.message, 'success');
+        renderJudgeClassList();
+        if (goNext) {
+          const nextTodo = STATE.artworks.find(a => !STATE.judgeAuth.myScores[a.lop]);
+          if (nextTodo) selectJudgeClass(nextTodo.lop);
+          else showToast('Chúc mừng! Bạn đã hoàn thành chấm toàn bộ 35 lớp!', 'success');
+        }
+      } catch (err) {
+        showToast('Lỗi lưu điểm: ' + err.message, 'error');
+      }
+    }
+
+    // ==================== RANKING TAB ====================
+    function renderRanking() {
+      const sorted = [...STATE.artworks].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+      const podium = document.getElementById('podium-grid');
+      const medals = [
+        { label: '🥇 HẠNG 1 BÌNH CHỌN', bg: 'gold-gradient text-white' },
+        { label: '🥈 HẠNG 2 BÌNH CHỌN', bg: 'bg-emerald-800 text-white' },
+        { label: '🥉 HẠNG 3 BÌNH CHỌN', bg: 'bg-slate-700 text-white' }
+      ];
+
+      if (!STATE.config.showLiveVotes) {
+        podium.innerHTML = `<div class="col-span-full bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center text-amber-900 font-bold text-sm">🔒 Ban Tổ Chức đang tạm ẩn số lượt bình chọn trực tuyến trước giờ công bố giải.</div>`;
+        document.getElementById('ranking-tbody').innerHTML = '';
+        return;
+      }
+
+      podium.innerHTML = sorted.slice(0, 3).map((a, idx) => `
+        <div class="${medals[idx].bg} rounded-2xl p-5 shadow-md flex flex-col justify-between gap-2">
+          <div class="text-xs font-extrabold tracking-wide opacity-90">${medals[idx].label}</div>
+          <div>
+            <div class="text-2xl font-black">Lớp ${escapeHtml(a.lop)}</div>
+            <div class="text-xs opacity-90 line-clamp-2 mt-0.5">${escapeHtml(a.tentacpham || 'Đang cập nhật tên')}</div>
+          </div>
+          <div class="text-lg font-black pt-2 border-t border-white/20">❤️ ${a.votes || 0} lượt bình chọn</div>
+        </div>
+      `).join('');
+
+      const votedList = getLocalVotedClasses();
+      document.getElementById('ranking-tbody').innerHTML = sorted.map((a, idx) => {
+        const isVoted = votedList.includes(a.lop);
+        return `
+        <tr class="hover:bg-emerald-50/50">
+          <td class="py-3 px-4 font-extrabold text-slate-700">#${idx + 1}</td>
+          <td class="py-3 px-4 font-extrabold text-emerald-900">${escapeHtml(a.lop)}</td>
+          <td class="py-3 px-4 text-xs text-slate-600">${escapeHtml(a.hinhthuc)}</td>
+          <td class="py-3 px-4 text-slate-800 font-medium">${escapeHtml(a.tentacpham || '(Đang cập nhật)')}</td>
+          <td class="py-3 px-4 text-right">
+            <button type="button" onclick="directToggleVote('${escapeHtml(a.lop)}', event)"
+              title="${isVoted ? 'Nhấn lần nữa để bỏ chọn' : 'Nhấn để bình chọn trực tiếp'}"
+              class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-extrabold transition ${isVoted ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-600 hover:bg-rose-100'}">
+              ${isVoted ? '❤️' : '🤍'} ${a.votes || 0}
+            </button>
+          </td>
+          <td class="py-3 px-4 text-center">
+            <button onclick="openVoteModal('${escapeHtml(a.lop)}')" class="px-3 py-1 rounded-lg bg-emerald-100 hover:bg-emerald-200 text-emerald-900 text-xs font-bold">Xem</button>
+          </td>
+        </tr>
+      `;}).join('');
+    }
+
+    // ==================== ADMIN & QR PRINT TAB ====================
+    async function loginAdmin() {
+      const pin = document.getElementById('admin-pin-input').value.trim();
+      if (!pin) return;
+      try {
+        const res = await callGas('getAdminSummary', pin);
+        if (!res.ok) {
+          showToast(res.message, 'error');
+          return;
+        }
+        STATE.adminPin = pin;
+        STATE.adminRows = res.rows || [];
+        document.getElementById('admin-login-panel').classList.add('hidden');
+        document.getElementById('admin-workspace').classList.remove('hidden');
+        document.getElementById('qr-base-url').value = window.location.href.split('?')[0];
+        const apiInput = document.getElementById('gas-api-url-input');
+        if (apiInput) apiInput.value = getGasApiUrl();
+        renderAdminTable();
+        showToast('Đã mở khu vực Quản trị BTC!', 'success');
+      } catch (err) {
+        showToast('Lỗi: ' + err.message, 'error');
+      }
+    }
+
+    async function refreshAdminSummary() {
+      if (!STATE.adminPin) return;
+      const res = await callGas('getAdminSummary', STATE.adminPin);
+      if (res.ok) {
+        STATE.adminRows = res.rows || [];
+        renderAdminTable();
+      }
+    }
+
+    function renderAdminTable() {
+      const sorted = [...STATE.adminRows].sort((a, b) => b.finalScore - a.finalScore);
+      document.getElementById('admin-summary-tbody').innerHTML = sorted.map((r, i) => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2.5 px-3 font-bold">${i + 1}</td>
+          <td class="py-2.5 px-3 font-extrabold text-emerald-900">${escapeHtml(r.lop)}</td>
+          <td class="py-2.5 px-3">${escapeHtml(r.hinhthuc)}</td>
+          <td class="py-2.5 px-3 ${r.tentacpham ? 'text-slate-800' : 'text-rose-500 italic'}">${escapeHtml(r.tentacpham || 'Thiếu tên tác phẩm')}</td>
+          <td class="py-2.5 px-3 text-center">${r.judgeCount}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-blue-700">${r.bgkAvg}</td>
+          <td class="py-2.5 px-3 text-right font-bold text-rose-600">${r.votes}</td>
+          <td class="py-2.5 px-3 text-right font-black text-emerald-800">${r.finalScore}</td>
+          <td class="py-2.5 px-3 text-center">
+            <button onclick="openEditModal('${escapeHtml(r.lop)}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Sửa</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    async function syncDrive() {
+      if (!STATE.adminPin) return;
+      showToast('Đang quét thư mục Google Drive...', 'info');
+      const res = await callGas('syncDrivePresentations', STATE.adminPin);
+      showToast(res.message, res.ok ? 'success' : 'error');
+      await loadPublicData();
+      await refreshAdminSummary();
+    }
+
+    function openEditModal(lop) {
+      const r = STATE.adminRows.find(x => x.lop === lop);
+      if (!r) return;
+      document.getElementById('em-lop').textContent = lop;
+      document.getElementById('em-hinhthuc').value = r.hinhthuc.includes('Báo') ? 'Báo tường A0' : 'Tranh vẽ A1';
+      document.getElementById('em-tentacpham').value = r.tentacpham || '';
+      document.getElementById('em-tomtat').value = r.tomtat || '';
+      document.getElementById('em-linkanh').value = r.linkAnh || '';
+      document.getElementById('em-linkdoc').value = r.linkThuyetMinh || '';
+      document.getElementById('edit-modal').classList.remove('hidden');
+    }
+
+    function closeEditModal() {
+      document.getElementById('edit-modal').classList.add('hidden');
+    }
+
+    async function saveEditModal() {
+      const item = {
+        lop: document.getElementById('em-lop').textContent,
+        hinhthuc: document.getElementById('em-hinhthuc').value,
+        tentacpham: document.getElementById('em-tentacpham').value.trim(),
+        tomtat: document.getElementById('em-tomtat').value.trim(),
+        linkAnh: document.getElementById('em-linkanh').value.trim(),
+        linkThuyetMinh: document.getElementById('em-linkdoc').value.trim()
+      };
+      const res = await callGas('updateArtworkMeta', STATE.adminPin, item);
+      showToast(res.message, res.ok ? 'success' : 'error');
+      closeEditModal();
+      await loadPublicData();
+      await refreshAdminSummary();
+    }
+
+    function exportSummaryCSV() {
+      const headers = ['Hạng', 'Lớp', 'Hình thức', 'Tên tác phẩm', 'Số BGK chấm', 'Điểm TB BGK', 'Lượt Bình chọn QR', 'Điểm Tổng hợp'];
+      const sorted = [...STATE.adminRows].sort((a, b) => b.finalScore - a.finalScore);
+      const lines = [headers.join(',')];
+      sorted.forEach((r, idx) => {
+        const cols = [
+          idx + 1,
+          r.lop,
+          `"${(r.hinhthuc || '').replace(/"/g, '""')}"`,
+          `"${(r.tentacpham || '').replace(/"/g, '""')}"`,
+          r.judgeCount,
+          r.bgkAvg,
+          r.votes,
+          r.finalScore
+        ];
+        lines.push(cols.join(','));
+      });
+      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'Tong_Hop_Ket_Qua_Trai_Tim_Mau_Xanh_2026.csv';
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleQrPrintMode() {
+      STATE.qrModeVisible = !STATE.qrModeVisible;
+      document.getElementById('qr-builder-controls').classList.toggle('hidden', !STATE.qrModeVisible);
+      document.getElementById('qr-print-section').classList.toggle('hidden', !STATE.qrModeVisible);
+      if (STATE.qrModeVisible) generateAllQRCards();
+    }
+
+    function generateAllQRCards() {
+      const baseUrl = (document.getElementById('qr-base-url').value || window.location.href.split('?')[0]).trim();
+      const sep = baseUrl.includes('?') ? '&' : '?';
+      const grid = document.getElementById('qr-print-grid');
+
+      grid.innerHTML = STATE.artworks.map(a => {
+        const targetUrl = `${baseUrl}${sep}lop=${encodeURIComponent(a.lop)}`;
+        return `
+          <div class="qr-card-item bg-white rounded-2xl border-2 border-emerald-800 p-4 flex items-center gap-4 shadow-sm">
+            <div class="shrink-0 flex flex-col items-center">
+              <div id="qrcode-${escapeHtml(a.lop)}" data-url="${escapeHtml(targetUrl)}" class="p-1.5 bg-white border border-slate-200 rounded-xl"></div>
+              <span class="text-[10px] font-extrabold text-emerald-900 mt-1">QUÉT ĐỂ XEM & BÌNH CHỌN</span>
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-[10px] font-extrabold text-amber-700 uppercase tracking-wider">★ TRIỂN LÃM “TRÁI TIM MÀU XANH” • 82 NĂM QĐNDVN</div>
+              <div class="flex items-center gap-2">
+                <span class="px-2.5 py-0.5 rounded bg-emerald-900 text-white font-black text-sm">LỚP ${escapeHtml(a.lop)}</span>
+                <span class="text-xs font-bold text-slate-600">${escapeHtml(a.hinhthuc)}</span>
+              </div>
+              <div class="font-extrabold text-sm text-slate-900 leading-snug">
+                ${escapeHtml(a.tentacpham || '(Tác phẩm đang cập nhật tên)')}
+              </div>
+              <p class="text-[11px] text-slate-600 line-clamp-3">
+                ${escapeHtml(a.tomtat || `Sản phẩm dự thi của tập thể lớp ${a.lop} – Trung tâm GD&ĐT Văn hóa, Trường CĐN số 1 – BQP.`)}
+              </p>
+            </div>
+          </div>`;
+      }).join('');
+
+      STATE.artworks.forEach(a => {
+        const box = document.getElementById('qrcode-' + a.lop);
+        const url = box.getAttribute('data-url');
+        box.innerHTML = '';
+        if (typeof QRCode !== 'undefined') {
+          new QRCode(box, { text: url, width: 108, height: 108, colorDark: '#0f5132', colorLight: '#ffffff' });
+        } else {
+          box.innerHTML = `<img src="https://api.qrserver.com/v1/create-qr-code/?size=108x108&data=${encodeURIComponent(url)}" alt="QR ${escapeHtml(a.lop)}" class="w-[108px] h-[108px]" />`;
+        }
+      });
+      showToast('Đã tạo xong 35 Thẻ QR trưng bày! Bấm "In / Lưu PDF (A4)" để in.', 'success');
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      const badge = document.getElementById('env-badge');
+      if (!IS_GAS) {
+        const api = getGasApiUrl();
+        if (api) {
+          badge.textContent = 'Đã kết nối Google Sheets';
+          badge.className = 'px-3 py-1.5 rounded-lg bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-xs font-semibold';
+        } else {
+          badge.textContent = 'Chế độ Demo (Chưa gắn Sheets API)';
+          badge.classList.remove('hidden');
+        }
+      }
+      loadPublicData();
+    });
+  </script>
+</body>
+</html>
