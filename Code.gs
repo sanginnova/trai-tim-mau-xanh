@@ -103,7 +103,8 @@ function doPost(e) {
       submitJudgeScore: submitJudgeScore,
       getAdminSummary: getAdminSummary,
       syncDrivePresentations: syncDrivePresentations,
-      updateArtworkMeta: updateArtworkMeta
+      updateArtworkMeta: updateArtworkMeta,
+      uploadArtworkImage: uploadArtworkImage
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -586,7 +587,7 @@ function getAdminSummary(adminPin) {
       hinhthuc: String(r[3]).trim(),
       tentacpham: String(r[4] || '').trim(),
       tomtat: String(r[5] || '').trim(),
-      linkAnh: String(r[6] || '').trim(),
+      linkAnh: normalizeDriveImageUrl_(String(r[6] || '').trim()),
       linkThuyetMinh: String(r[7] || '').trim(),
       votes: Number(r[8]) || 0,
       bgkAvg: Number(r[9]) || 0,
@@ -678,10 +679,74 @@ function updateArtworkMeta(adminPin, item) {
       if (item.hinhthuc !== undefined) artSheet.getRange(i + 1, 4).setValue(String(item.hinhthuc).trim());
       if (item.tentacpham !== undefined) artSheet.getRange(i + 1, 5).setValue(String(item.tentacpham).trim());
       if (item.tomtat !== undefined) artSheet.getRange(i + 1, 6).setValue(String(item.tomtat).trim());
-      if (item.linkAnh !== undefined) artSheet.getRange(i + 1, 7).setValue(String(item.linkAnh).trim());
+      if (item.linkAnh !== undefined) artSheet.getRange(i + 1, 7).setValue(normalizeDriveImageUrl_(String(item.linkAnh).trim()));
       if (item.linkThuyetMinh !== undefined) artSheet.getRange(i + 1, 8).setValue(String(item.linkThuyetMinh).trim());
       return { ok: true, message: 'Đã cập nhật thông tin lớp ' + lop + '.' };
     }
   }
   return { ok: false, message: 'Không tìm thấy lớp ' + lop };
+}
+
+/**
+ * Tải ảnh vẽ / báo tường trực tiếp từ máy quản trị lên Google Drive và gắn vào lớp
+ */
+function uploadArtworkImage(adminPin, lop, base64Data, mimeType, fileName) {
+  ensureInitialized_();
+  const cfg = getConfig_();
+  if (String(adminPin).trim() !== cfg.adminPin) {
+    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+  }
+
+  const targetLop = String(lop || '').trim().toUpperCase();
+  if (!targetLop || !base64Data) {
+    return { ok: false, message: 'Thiếu dữ liệu ảnh hoặc mã lớp.' };
+  }
+
+  let cleanBase64 = String(base64Data);
+  const commaIdx = cleanBase64.indexOf(',');
+  if (commaIdx !== -1) {
+    cleanBase64 = cleanBase64.slice(commaIdx + 1);
+  }
+
+  const mime = String(mimeType || 'image/jpeg').trim();
+  const ext = mime.indexOf('png') !== -1 ? 'png' : mime.indexOf('webp') !== -1 ? 'webp' : 'jpg';
+  const safeName = targetLop + '_TacPham_' + Date.now() + '.' + ext;
+  const bytes = Utilities.base64Decode(cleanBase64);
+  const blob = Utilities.newBlob(bytes, mime, safeName);
+
+  const folderName = 'Anh_Tac_Pham_Trai_Tim_Mau_Xanh_2026';
+  let folder = null;
+  try {
+    const ssFile = DriveApp.getFileById(SpreadsheetApp.getActiveSpreadsheet().getId());
+    const parents = ssFile.getParents();
+    const parentFolder = parents.hasNext() ? parents.next() : DriveApp.getRootFolder();
+    const existing = parentFolder.getFoldersByName(folderName);
+    folder = existing.hasNext() ? existing.next() : parentFolder.createFolder(folderName);
+  } catch (e) {
+    const existing = DriveApp.getRootFolder().getFoldersByName(folderName);
+    folder = existing.hasNext() ? existing.next() : DriveApp.getRootFolder().createFolder(folderName);
+  }
+
+  const file = folder.createFile(blob);
+  try {
+    file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (e) {}
+
+  const imageUrl = 'https://lh3.googleusercontent.com/d/' + file.getId() + '=w1200';
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const artSheet = ss.getSheetByName(SHEET_NAMES.ARTWORKS);
+  const artVals = artSheet.getDataRange().getValues();
+  for (let i = 1; i < artVals.length; i++) {
+    if (String(artVals[i][1]).trim().toUpperCase() === targetLop) {
+      artSheet.getRange(i + 1, 7).setValue(imageUrl);
+      return {
+        ok: true,
+        lop: targetLop,
+        imageUrl: imageUrl,
+        message: 'Đã tải lên và gắn ảnh tác phẩm cho lớp ' + targetLop + '!'
+      };
+    }
+  }
+  return { ok: false, message: 'Không tìm thấy lớp ' + targetLop + ' trong bảng.' };
 }

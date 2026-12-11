@@ -215,6 +215,12 @@
               </div>
             </div>
 
+            <!-- Judge Artwork Photo Preview -->
+            <div id="jf-img-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
+              <img id="jf-img" src="" alt="Ảnh tác phẩm" onclick="openImageLightbox(this.src, document.getElementById('jf-lop').textContent)"
+                class="w-full max-h-72 object-contain mx-auto cursor-zoom-in" title="Nhấn để phóng to ảnh" />
+            </div>
+
             <!-- 5 Criteria -->
             <div class="space-y-4">
               <!-- TC1 -->
@@ -388,9 +394,13 @@
 
         <!-- Secretary Master Table -->
         <div id="admin-table-section" class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden no-print">
-          <div class="p-4 border-b border-slate-100 flex items-center justify-between">
-            <h3 class="font-extrabold text-sm text-slate-800">📊 Bảng Tổng Hợp Điểm (Thư ký: 70% BGK + 30% Bình chọn)</h3>
-            <span class="text-xs text-slate-400">Bấm "Sửa" để điền tên tác phẩm/ảnh/tóm tắt còn thiếu</span>
+          <input type="file" id="quick-image-picker" accept="image/*" class="hidden" onchange="handleQuickImagePicked(this)" />
+          <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 class="font-extrabold text-sm text-slate-800">📊 Bảng Quản Lý Tác Phẩm & Tổng Hợp Điểm BTC</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Nhấn <strong>📷 Chèn ảnh</strong> hoặc <strong>Sửa</strong> để tải ảnh tranh vẽ / báo tường của từng lớp lên trực quan</p>
+            </div>
+            <span id="admin-photo-stats" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Đã có ảnh: 0/35 lớp</span>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -398,13 +408,14 @@
                 <tr class="bg-slate-800 text-white text-xs">
                   <th class="py-2.5 px-3">STT</th>
                   <th class="py-2.5 px-3">Lớp</th>
+                  <th class="py-2.5 px-3">Ảnh tác phẩm</th>
                   <th class="py-2.5 px-3">Hình thức</th>
                   <th class="py-2.5 px-3">Tên tác phẩm</th>
                   <th class="py-2.5 px-3 text-center">Số BGK</th>
                   <th class="py-2.5 px-3 text-right">TB BGK</th>
                   <th class="py-2.5 px-3 text-right">Phiếu QR</th>
                   <th class="py-2.5 px-3 text-right">Tổng hợp</th>
-                  <th class="py-2.5 px-3 text-center">Cập nhật</th>
+                  <th class="py-2.5 px-3 text-center">Thao tác</th>
                 </tr>
               </thead>
               <tbody id="admin-summary-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
@@ -431,8 +442,10 @@
 
       <div class="p-4 sm:p-5 space-y-4">
         <!-- Image preview if available -->
-        <div id="vm-img-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
-          <img id="vm-img" src="" alt="Ảnh tác phẩm" class="w-full max-h-64 object-contain mx-auto" />
+        <div id="vm-img-wrap" class="hidden rounded-xl overflow-hidden border border-slate-200 bg-slate-100 relative">
+          <img id="vm-img" src="" alt="Ảnh tác phẩm" onclick="openImageLightbox(this.src, document.getElementById('vm-lop').textContent)"
+            class="w-full max-h-96 object-contain mx-auto cursor-zoom-in" title="Nhấn để phóng to toàn màn hình" />
+          <span class="absolute bottom-2 right-2 px-2 py-0.5 rounded bg-black/60 text-white text-[10px] font-semibold pointer-events-none">🔍 Nhấn ảnh để phóng to</span>
         </div>
 
         <!-- Summary -->
@@ -489,14 +502,43 @@
     </div>
   </div>
 
+  <!-- MODAL: PHÓNG TO ẢNH TÁC PHẨM -->
+  <div id="img-lightbox" onclick="closeImageLightbox()" class="fixed inset-0 z-50 hidden bg-black/85 backdrop-blur-sm flex flex-col items-center justify-center p-4 no-print">
+    <div class="w-full max-w-5xl flex items-center justify-between text-white mb-2">
+      <span id="lb-caption" class="font-bold text-sm"></span>
+      <button onclick="closeImageLightbox()" class="px-3 py-1 rounded-lg bg-white/15 hover:bg-white/25 text-xs font-bold">✕ Đóng</button>
+    </div>
+    <img id="lb-img" src="" alt="Ảnh phóng to" onclick="event.stopPropagation()" class="max-w-full max-h-[85vh] object-contain rounded-xl shadow-2xl" />
+  </div>
+
   <!-- MODAL: SỬA THÔNG TIN TÁC PHẨM (BTC) -->
   <div id="edit-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-lg w-full p-5 shadow-2xl space-y-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full max-h-[92vh] overflow-y-auto p-5 shadow-2xl space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="font-extrabold text-base text-slate-900">✏️ Cập nhật thông tin lớp <span id="em-lop" class="text-emerald-800"></span></h3>
         <button onclick="closeEditModal()" class="text-slate-400 hover:text-slate-700 font-bold">✕</button>
       </div>
       <div class="space-y-3 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Ảnh tác phẩm (Vẽ tranh A1 / Báo tường A0)</label>
+          <div id="em-preview-box" class="w-full h-44 rounded-xl border-2 border-dashed border-emerald-200 bg-slate-50 flex items-center justify-center overflow-hidden mb-2">
+            <img id="em-preview-img" src="" alt="Xem trước" class="hidden w-full h-full object-contain" />
+            <span id="em-preview-empty" class="text-xs text-slate-400">Chưa có ảnh tác phẩm</span>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <label class="cursor-pointer inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
+              📷 Chọn / Chụp ảnh từ máy
+              <input type="file" id="em-file-input" accept="image/*" class="hidden" onchange="handleEditModalFile(this)" />
+            </label>
+            <button type="button" onclick="clearEditModalImage()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+              🗑️ Xóa ảnh
+            </button>
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Hoặc dán Link Ảnh (tùy chọn)</label>
+          <input type="text" id="em-linkanh" oninput="previewEditUrl(this.value)" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs" />
+        </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Hình thức</label>
           <select id="em-hinhthuc" class="w-full px-3 py-2 rounded-xl border border-slate-200">
@@ -512,18 +554,10 @@
           <label class="block text-xs font-bold text-slate-700 mb-1">Phiếu giới thiệu ngắn (5–7 dòng)</label>
           <textarea id="em-tomtat" rows="3" class="w-full px-3 py-2 rounded-xl border border-slate-200"></textarea>
         </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Link Ảnh tác phẩm (Google Drive hoặc URL ảnh)</label>
-          <input type="text" id="em-linkanh" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Link Bài thuyết minh (Google Drive)</label>
-          <input type="text" id="em-linkdoc" placeholder="https://drive.google.com/..." class="w-full px-3 py-2 rounded-xl border border-slate-200" />
-        </div>
       </div>
       <div class="flex gap-2 pt-2">
         <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Hủy</button>
-        <button onclick="saveEditModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-xs">Lưu Thay Đổi</button>
+        <button id="em-save-btn" onclick="saveEditModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-xs">Lưu Thay Đổi</button>
       </div>
     </div>
   </div>
@@ -810,6 +844,17 @@
         }
         return { ok: true, message: `Đã cập nhật lớp ${item.lop}.` };
       }
+      if (fnName === 'uploadArtworkImage') {
+        const [pin, lop, base64Data] = args;
+        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const idx = arts.findIndex(a => a.lop === lop);
+        if (idx >= 0) {
+          arts[idx].linkAnh = base64Data;
+          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+        }
+        return { ok: true, lop, imageUrl: base64Data, message: `Đã chèn ảnh tác phẩm lớp ${lop} (Local)!` };
+      }
     }
 
     async function loadPublicData() {
@@ -891,8 +936,13 @@
         const hasTitle = Boolean(a.tentacpham);
         const isVoted = votedList.includes(a.lop);
         const thumbHtml = a.linkAnh
-          ? `<img src="${escapeHtml(a.linkAnh)}" alt="${escapeHtml(a.lop)}" class="w-full h-40 object-cover">`
-          : `<div class="w-full h-40 hero-gradient flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
+          ? `<div class="w-full h-48 bg-slate-100 overflow-hidden relative">
+               <img src="${escapeHtml(a.linkAnh)}" alt="${escapeHtml(a.lop)}" loading="lazy"
+                 onerror="this.parentElement.innerHTML='<div class=\\'w-full h-48 hero-gradient flex flex-col items-center justify-center p-4 text-center\\'><div class=\\'text-2xl font-black text-white\\'>Lớp ${escapeHtml(a.lop)}</div><div class=\\'text-xs text-emerald-100 mt-1\\'>Không tải được ảnh</div></div>'"
+                 class="w-full h-full object-cover" />
+               <div class="absolute inset-x-0 top-0 h-14 bg-gradient-to-b from-black/45 to-transparent pointer-events-none"></div>
+             </div>`
+          : `<div class="w-full h-48 hero-gradient flex flex-col items-center justify-center p-4 text-center relative overflow-hidden">
                <div class="absolute right-2 bottom-0 text-6xl text-white/10 font-black">★</div>
                <span class="text-xs font-bold uppercase tracking-widest text-amber-300 mb-1">${escapeHtml(a.hinhthuc)}</span>
                <div class="text-2xl font-black text-white">Lớp ${escapeHtml(a.lop)}</div>
@@ -1154,6 +1204,14 @@
       document.getElementById('jf-hinhthuc').textContent = a.hinhthuc;
       document.getElementById('jf-tentacpham').textContent = a.tentacpham || `(Lớp ${a.lop} chưa cập nhật tên tác phẩm)`;
 
+      const jfImgWrap = document.getElementById('jf-img-wrap');
+      if (a.linkAnh) {
+        document.getElementById('jf-img').src = a.linkAnh;
+        jfImgWrap.classList.remove('hidden');
+      } else {
+        jfImgWrap.classList.add('hidden');
+      }
+
       const existing = STATE.judgeAuth.myScores[lop];
       document.getElementById('rng-tc1').value = existing ? existing.tc1 : 25;
       document.getElementById('rng-tc2').value = existing ? existing.tc2 : 20;
@@ -1292,10 +1350,24 @@
 
     function renderAdminTable() {
       const sorted = [...STATE.adminRows].sort((a, b) => b.finalScore - a.finalScore);
-      document.getElementById('admin-summary-tbody').innerHTML = sorted.map((r, i) => `
+      const photoCount = sorted.filter(r => Boolean(r.linkAnh)).length;
+      const statsEl = document.getElementById('admin-photo-stats');
+      if (statsEl) statsEl.textContent = `Đã có ảnh: ${photoCount} / ${sorted.length} lớp`;
+
+      document.getElementById('admin-summary-tbody').innerHTML = sorted.map((r, i) => {
+        const thumbCell = r.linkAnh
+          ? `<div class="flex items-center gap-2">
+               <img src="${escapeHtml(r.linkAnh)}" alt="${escapeHtml(r.lop)}" onclick="openImageLightbox('${escapeHtml(r.linkAnh)}', 'Lớp ${escapeHtml(r.lop)}')"
+                 class="w-14 h-10 object-cover rounded-lg border border-slate-200 cursor-zoom-in shrink-0" />
+               <button type="button" onclick="triggerQuickImage('${escapeHtml(r.lop)}')" class="px-2 py-1 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-[11px]">Đổi</button>
+             </div>`
+          : `<button type="button" onclick="triggerQuickImage('${escapeHtml(r.lop)}')" class="px-2.5 py-1.5 rounded-lg bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold text-[11px] whitespace-nowrap">📷 Chèn ảnh</button>`;
+
+        return `
         <tr class="hover:bg-slate-50">
           <td class="py-2.5 px-3 font-bold">${i + 1}</td>
           <td class="py-2.5 px-3 font-extrabold text-emerald-900">${escapeHtml(r.lop)}</td>
+          <td class="py-2.5 px-3">${thumbCell}</td>
           <td class="py-2.5 px-3">${escapeHtml(r.hinhthuc)}</td>
           <td class="py-2.5 px-3 ${r.tentacpham ? 'text-slate-800' : 'text-rose-500 italic'}">${escapeHtml(r.tentacpham || 'Thiếu tên tác phẩm')}</td>
           <td class="py-2.5 px-3 text-center">${r.judgeCount}</td>
@@ -1306,7 +1378,73 @@
             <button onclick="openEditModal('${escapeHtml(r.lop)}')" class="px-2.5 py-1 rounded bg-slate-100 hover:bg-slate-200 font-bold text-slate-700">Sửa</button>
           </td>
         </tr>
-      `).join('');
+      `;}).join('');
+    }
+
+    function openImageLightbox(src, caption) {
+      if (!src) return;
+      document.getElementById('lb-img').src = src;
+      document.getElementById('lb-caption').textContent = caption || '';
+      document.getElementById('img-lightbox').classList.remove('hidden');
+    }
+
+    function closeImageLightbox() {
+      document.getElementById('img-lightbox').classList.add('hidden');
+    }
+
+    function compressImageFile(file, maxDim = 1280, quality = 0.82) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = () => reject(new Error('Không đọc được tệp ảnh.'));
+        reader.onload = ev => {
+          const img = new Image();
+          img.onerror = () => reject(new Error('Định dạng ảnh không hợp lệ.'));
+          img.onload = () => {
+            let w = img.width, h = img.height;
+            if (w > maxDim || h > maxDim) {
+              if (w >= h) { h = Math.round(h * (maxDim / w)); w = maxDim; }
+              else { w = Math.round(w * (maxDim / h)); h = maxDim; }
+            }
+            const canvas = document.createElement('canvas');
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, w, h);
+            const dataUrl = canvas.toDataURL('image/jpeg', quality);
+            resolve({ dataUrl, mimeType: 'image/jpeg', fileName: file.name });
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    let _quickImageTargetLop = null;
+    function triggerQuickImage(lop) {
+      _quickImageTargetLop = lop;
+      const picker = document.getElementById('quick-image-picker');
+      picker.value = '';
+      picker.click();
+    }
+
+    async function handleQuickImagePicked(input) {
+      const file = input.files && input.files[0];
+      const lop = _quickImageTargetLop;
+      if (!file || !lop || !STATE.adminPin) return;
+      showToast(`Đang xử lý & tải ảnh lớp ${lop}...`, 'info');
+      try {
+        const compressed = await compressImageFile(file);
+        const res = await callGas('uploadArtworkImage', STATE.adminPin, lop, compressed.dataUrl, compressed.mimeType, compressed.fileName);
+        if (!res.ok) {
+          showToast(res.message || 'Lỗi tải ảnh.', 'error');
+          return;
+        }
+        showToast(res.message, 'success');
+        await loadPublicData();
+        await refreshAdminSummary();
+      } catch (err) {
+        showToast('Lỗi tải ảnh: ' + err.message, 'error');
+      }
     }
 
     async function syncDrive() {
@@ -1318,36 +1456,95 @@
       await refreshAdminSummary();
     }
 
+    let _pendingEditImage = null;
     function openEditModal(lop) {
       const r = STATE.adminRows.find(x => x.lop === lop);
       if (!r) return;
+      _pendingEditImage = null;
       document.getElementById('em-lop').textContent = lop;
       document.getElementById('em-hinhthuc').value = r.hinhthuc.includes('Báo') ? 'Báo tường A0' : 'Tranh vẽ A1';
       document.getElementById('em-tentacpham').value = r.tentacpham || '';
       document.getElementById('em-tomtat').value = r.tomtat || '';
       document.getElementById('em-linkanh').value = r.linkAnh || '';
-      document.getElementById('em-linkdoc').value = r.linkThuyetMinh || '';
+      document.getElementById('em-file-input').value = '';
+      previewEditUrl(r.linkAnh || '');
       document.getElementById('edit-modal').classList.remove('hidden');
     }
 
+    function previewEditUrl(url) {
+      const img = document.getElementById('em-preview-img');
+      const empty = document.getElementById('em-preview-empty');
+      if (url) {
+        img.src = url;
+        img.classList.remove('hidden');
+        empty.classList.add('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        empty.classList.remove('hidden');
+      }
+    }
+
+    async function handleEditModalFile(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      try {
+        const compressed = await compressImageFile(file);
+        _pendingEditImage = compressed;
+        previewEditUrl(compressed.dataUrl);
+        showToast('Đã chọn ảnh! Bấm "Lưu Thay Đổi" để tải lên hệ thống.', 'info');
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    }
+
+    function clearEditModalImage() {
+      _pendingEditImage = null;
+      document.getElementById('em-file-input').value = '';
+      document.getElementById('em-linkanh').value = '';
+      previewEditUrl('');
+    }
+
     function closeEditModal() {
+      _pendingEditImage = null;
       document.getElementById('edit-modal').classList.add('hidden');
     }
 
     async function saveEditModal() {
-      const item = {
-        lop: document.getElementById('em-lop').textContent,
-        hinhthuc: document.getElementById('em-hinhthuc').value,
-        tentacpham: document.getElementById('em-tentacpham').value.trim(),
-        tomtat: document.getElementById('em-tomtat').value.trim(),
-        linkAnh: document.getElementById('em-linkanh').value.trim(),
-        linkThuyetMinh: document.getElementById('em-linkdoc').value.trim()
-      };
-      const res = await callGas('updateArtworkMeta', STATE.adminPin, item);
-      showToast(res.message, res.ok ? 'success' : 'error');
-      closeEditModal();
-      await loadPublicData();
-      await refreshAdminSummary();
+      const lop = document.getElementById('em-lop').textContent;
+      const saveBtn = document.getElementById('em-save-btn');
+      saveBtn.disabled = true;
+      saveBtn.textContent = 'Đang lưu...';
+
+      try {
+        let finalLinkAnh = document.getElementById('em-linkanh').value.trim();
+        if (_pendingEditImage) {
+          const upRes = await callGas('uploadArtworkImage', STATE.adminPin, lop, _pendingEditImage.dataUrl, _pendingEditImage.mimeType, _pendingEditImage.fileName);
+          if (!upRes.ok) {
+            showToast(upRes.message || 'Lỗi tải ảnh lên Drive.', 'error');
+            return;
+          }
+          finalLinkAnh = upRes.imageUrl;
+        }
+
+        const item = {
+          lop: lop,
+          hinhthuc: document.getElementById('em-hinhthuc').value,
+          tentacpham: document.getElementById('em-tentacpham').value.trim(),
+          tomtat: document.getElementById('em-tomtat').value.trim(),
+          linkAnh: finalLinkAnh
+        };
+        const res = await callGas('updateArtworkMeta', STATE.adminPin, item);
+        showToast(res.message, res.ok ? 'success' : 'error');
+        closeEditModal();
+        await loadPublicData();
+        await refreshAdminSummary();
+      } catch (err) {
+        showToast('Lỗi lưu thay đổi: ' + err.message, 'error');
+      } finally {
+        saveBtn.disabled = false;
+        saveBtn.textContent = 'Lưu Thay Đổi';
+      }
     }
 
     function exportSummaryCSV() {
