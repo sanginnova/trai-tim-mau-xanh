@@ -104,7 +104,9 @@ function doPost(e) {
       getAdminSummary: getAdminSummary,
       syncDrivePresentations: syncDrivePresentations,
       updateArtworkMeta: updateArtworkMeta,
-      uploadArtworkImage: uploadArtworkImage
+      uploadArtworkImage: uploadArtworkImage,
+      updateBtcSettings: updateBtcSettings,
+      getFullExportData: getFullExportData
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -322,7 +324,7 @@ function toggleVote(payload) {
       return { ok: false, message: 'Không xác định được mã thiết bị điện thoại. Vui lòng bật Cookie/Bộ nhớ trình duyệt.' };
     }
 
-    const maxVotes = Math.min(3, Math.max(1, Number(cfg.maxVotesPerUser) || 3));
+    const maxVotes = Math.min(35, Math.max(1, Math.round(Number(cfg.maxVotesPerUser) || 3)));
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
     const voteRows = voteSheet.getDataRange().getValues();
@@ -749,4 +751,122 @@ function uploadArtworkImage(adminPin, lop, base64Data, mimeType, fileName) {
     }
   }
   return { ok: false, message: 'Không tìm thấy lớp ' + targetLop + ' trong bảng.' };
+}
+
+/**
+ * Cập nhật thiết lập bình chọn từ Bảng Điều Khiển BTC (Số lần bình chọn / điện thoại, Mở/Đóng cổng, Ẩn/Hiện số phiếu)
+ */
+function updateBtcSettings(adminPin, settings) {
+  ensureInitialized_();
+  const cfg = getConfig_();
+  if (String(adminPin).trim() !== cfg.adminPin) {
+    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+  }
+
+  const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 3)));
+  const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
+  const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
+
+  const updates = {
+    MAX_VOTES_PER_USER: maxVotes,
+    VOTE_OPEN: voteOpenStr,
+    SHOW_LIVE_VOTES: showLiveStr
+  };
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+  const rows = cfgSheet.getDataRange().getValues();
+
+  Object.keys(updates).forEach(key => {
+    let found = false;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() === key) {
+        cfgSheet.getRange(i + 1, 2).setValue(updates[key]);
+        found = true;
+        break;
+      }
+    }
+    if (!found) {
+      cfgSheet.appendRow([key, updates[key], 'Cấu hình BTC']);
+    }
+  });
+
+  const newCfg = getConfig_();
+  return {
+    ok: true,
+    config: {
+      voteOpen: newCfg.voteOpen,
+      showLiveVotes: newCfg.showLiveVotes,
+      maxVotesPerUser: newCfg.maxVotesPerUser,
+      weightBgk: newCfg.weightBgk,
+      weightVote: newCfg.weightVote
+    },
+    message: 'Đã lưu cấu hình: Mỗi điện thoại được bình chọn tối đa ' + newCfg.maxVotesPerUser + ' tác phẩm.'
+  };
+}
+
+/**
+ * Xuất toàn bộ dữ liệu tổng hợp & chi tiết BGK/Bình chọn cho file Excel (.xlsx)
+ */
+function getFullExportData(adminPin) {
+  ensureInitialized_();
+  const cfg = getConfig_();
+  if (String(adminPin).trim() !== cfg.adminPin) {
+    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+  }
+
+  recalculateTotals_();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const tz = ss.getSpreadsheetTimeZone() || 'Asia/Ho_Chi_Minh';
+
+  const summaryRes = getAdminSummary(adminPin);
+  if (!summaryRes.ok) return summaryRes;
+
+  const scoreRows = ss.getSheetByName(SHEET_NAMES.SCORES).getDataRange().getValues();
+  const judgeDetails = [];
+  for (let i = 1; i < scoreRows.length; i++) {
+    const r = scoreRows[i];
+    if (!r[1]) continue;
+    const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd/MM/yyyy HH:mm:ss') : String(r[0] || '');
+    judgeDetails.push({
+      thoiGian: dt,
+      giamKhao: String(r[1]).trim(),
+      lop: String(r[2]).trim().toUpperCase(),
+      tc1: Number(r[3]) || 0,
+      tc2: Number(r[4]) || 0,
+      tc3: Number(r[5]) || 0,
+      tc4: Number(r[6]) || 0,
+      tc5: Number(r[7]) || 0,
+      tong: Number(r[8]) || 0,
+      nhanXet: String(r[9] || '').trim()
+    });
+  }
+
+  const voteRows = ss.getSheetByName(SHEET_NAMES.VOTES).getDataRange().getValues();
+  const voteDetails = [];
+  for (let i = 1; i < voteRows.length; i++) {
+    const r = voteRows[i];
+    if (!r[1]) continue;
+    const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd/MM/yyyy HH:mm:ss') : String(r[0] || '');
+    voteDetails.push({
+      thoiGian: dt,
+      lop: String(r[1]).trim().toUpperCase(),
+      vaiTro: String(r[2] || '').trim(),
+      hoTen: String(r[3] || '').trim(),
+      donViSdt: String(r[4] || '').trim(),
+      ghiChu: String(r[6] || '').trim()
+    });
+  }
+
+  return {
+    ok: true,
+    config: {
+      maxVotesPerUser: cfg.maxVotesPerUser,
+      weightBgk: cfg.weightBgk,
+      weightVote: cfg.weightVote
+    },
+    summary: summaryRes.rows,
+    judgeDetails: judgeDetails,
+    voteDetails: voteDetails
+  };
 }

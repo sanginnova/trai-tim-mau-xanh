@@ -9,6 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
     body {
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
@@ -76,7 +77,7 @@
             Chế độ Xem thử Local
           </span>
           <div class="bg-white/10 backdrop-blur rounded-xl px-4 py-2 border border-white/15 text-right">
-            <div class="text-[11px] text-emerald-200">Mỗi điện thoại tối đa 3 tác phẩm</div>
+            <div class="text-[11px] text-emerald-200">Mỗi điện thoại tối đa <span id="hdr-max-votes">3</span> tác phẩm</div>
             <div id="user-vote-quota" class="text-sm font-bold text-amber-300">Đã chọn 0 / 3 phiếu</div>
           </div>
         </div>
@@ -113,7 +114,7 @@
       <!-- Selected Votes & Rule Banner -->
       <div class="bg-emerald-900/5 border border-emerald-200 rounded-2xl px-4 py-3 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div class="text-xs text-emerald-950 font-semibold">
-          📱 <strong>Quy định bình chọn:</strong> Mỗi điện thoại chỉ được bình chọn tối đa <strong>3 phiếu cho 3 tác phẩm</strong>. Nhấn lần 1 để chọn, nhấn lần 2 để bỏ chọn.
+          📱 <strong>Quy định bình chọn:</strong> Mỗi điện thoại chỉ được bình chọn tối đa <strong id="rule-max-votes">3</strong> phiếu cho <strong id="rule-max-works">3</strong> tác phẩm. Nhấn lần 1 để chọn, nhấn lần 2 để bỏ chọn.
         </div>
         <div id="selected-votes-pills" class="flex flex-wrap items-center gap-1.5 text-xs"></div>
       </div>
@@ -350,12 +351,47 @@
               <button onclick="syncDrive()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
                 🔄 Đồng bộ Thuyết minh Drive
               </button>
-              <button onclick="exportSummaryCSV()" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
-                📥 Xuất Excel (.csv) Tổng hợp
+              <button onclick="exportSummaryExcel()" id="btn-export-excel" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
+                📥 Xuất Bảng Tổng Hợp Excel (.xlsx)
               </button>
               <button onclick="toggleQrPrintMode()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">
                 🖨️ Tạo & In 35 Thẻ QR
               </button>
+            </div>
+          </div>
+
+          <!-- BTC Voting Rules Config -->
+          <div class="pt-3 border-t border-slate-100 bg-emerald-50/60 rounded-xl p-3.5 space-y-3">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-3">
+              <div>
+                <label class="block text-xs font-extrabold text-emerald-950 mb-1">⚙️ Thiết lập số lần bình chọn cho mỗi điện thoại (1 – 35 tác phẩm):</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="number" id="cfg-max-votes" min="1" max="35" value="3"
+                    class="w-24 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  <div class="flex items-center gap-1">
+                    <span class="text-[11px] text-slate-500 mr-1">Chọn nhanh:</span>
+                    <button type="button" onclick="document.getElementById('cfg-max-votes').value=1" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">1</button>
+                    <button type="button" onclick="document.getElementById('cfg-max-votes').value=2" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">2</button>
+                    <button type="button" onclick="document.getElementById('cfg-max-votes').value=3" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">3</button>
+                    <button type="button" onclick="document.getElementById('cfg-max-votes').value=5" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">5</button>
+                    <button type="button" onclick="document.getElementById('cfg-max-votes').value=10" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">10</button>
+                  </div>
+                </div>
+              </div>
+              <div class="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-700">
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="cfg-vote-open" checked class="w-4 h-4 accent-emerald-700" />
+                  Mở cổng bình chọn
+                </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer">
+                  <input type="checkbox" id="cfg-show-live-votes" checked class="w-4 h-4 accent-emerald-700" />
+                  Công khai số phiếu
+                </label>
+                <button type="button" id="btn-save-btc-cfg" onclick="saveBtcSettings()"
+                  class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap">
+                  💾 Lưu Thiết Lập BTC
+                </button>
+              </div>
             </div>
           </div>
 
@@ -671,14 +707,14 @@
     function getLocalVotedClasses() {
       try {
         const raw = JSON.parse(localStorage.getItem('ttmx_voted_classes') || '[]');
-        return Array.isArray(raw) ? [...new Set(raw)].slice(0, 3) : [];
+        return Array.isArray(raw) ? [...new Set(raw)] : [];
       } catch (e) {
         return [];
       }
     }
 
     function setLocalVotedClasses(list) {
-      const clean = Array.isArray(list) ? [...new Set(list)].slice(0, 3) : [];
+      const clean = Array.isArray(list) ? [...new Set(list)] : [];
       localStorage.setItem('ttmx_voted_classes', JSON.stringify(clean));
       updateQuotaBadge();
     }
@@ -686,8 +722,15 @@
     function updateQuotaBadge() {
       const voted = getLocalVotedClasses();
       const used = voted.length;
-      const max = Math.min(3, Number(STATE.config.maxVotesPerUser) || 3);
+      const max = Math.min(35, Math.max(1, Number(STATE.config.maxVotesPerUser) || 3));
       document.getElementById('user-vote-quota').textContent = `Đã chọn ${used} / ${max} phiếu`;
+
+      const hdrMaxEl = document.getElementById('hdr-max-votes');
+      if (hdrMaxEl) hdrMaxEl.textContent = max;
+      const ruleMaxEl = document.getElementById('rule-max-votes');
+      if (ruleMaxEl) ruleMaxEl.textContent = max;
+      const ruleWorksEl = document.getElementById('rule-max-works');
+      if (ruleWorksEl) ruleWorksEl.textContent = max;
 
       const pillsEl = document.getElementById('selected-votes-pills');
       if (pillsEl) {
@@ -781,7 +824,7 @@
             newVotes: item ? item.votes : 0
           };
         }
-        const maxV = Math.min(3, Number(STATE.config.maxVotesPerUser) || 3);
+        const maxV = Math.min(35, Math.max(1, Number(STATE.config.maxVotesPerUser) || 3));
         if (voted.length >= maxV) {
           return {
             ok: false,
@@ -854,6 +897,26 @@
           localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
         }
         return { ok: true, lop, imageUrl: base64Data, message: `Đã chèn ảnh tác phẩm lớp ${lop} (Local)!` };
+      }
+      if (fnName === 'updateBtcSettings') {
+        const [pin, s] = args;
+        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        STATE.config.maxVotesPerUser = Math.min(35, Math.max(1, Math.round(Number(s.maxVotesPerUser) || 3)));
+        STATE.config.voteOpen = Boolean(s.voteOpen);
+        STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
+        return { ok: true, config: STATE.config, message: `Đã lưu cấu hình: Mỗi điện thoại tối đa ${STATE.config.maxVotesPerUser} tác phẩm.` };
+      }
+      if (fnName === 'getFullExportData') {
+        const sumRes = localMockBackend('getAdminSummary', args[0]);
+        if (!sumRes.ok) return sumRes;
+        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        const judgeDetails = [];
+        Object.entries(allScores).forEach(([gk, map]) => {
+          Object.entries(map).forEach(([lop, sc]) => {
+            judgeDetails.push({ thoiGian: '', giamKhao: gk, lop, tc1: sc.tc1, tc2: sc.tc2, tc3: sc.tc3, tc4: sc.tc4, tc5: sc.tc5, tong: sc.tong, nhanXet: sc.nhanXet || '' });
+          });
+        });
+        return { ok: true, config: STATE.config, summary: sumRes.rows, judgeDetails, voteDetails: [] };
       }
     }
 
@@ -1332,6 +1395,12 @@
         document.getElementById('qr-base-url').value = window.location.href.split('?')[0];
         const apiInput = document.getElementById('gas-api-url-input');
         if (apiInput) apiInput.value = getGasApiUrl();
+        const cfgMaxEl = document.getElementById('cfg-max-votes');
+        if (cfgMaxEl) cfgMaxEl.value = STATE.config.maxVotesPerUser || 3;
+        const cfgOpenEl = document.getElementById('cfg-vote-open');
+        if (cfgOpenEl) cfgOpenEl.checked = STATE.config.voteOpen !== false;
+        const cfgShowEl = document.getElementById('cfg-show-live-votes');
+        if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
         renderAdminTable();
         showToast('Đã mở khu vực Quản trị BTC!', 'success');
       } catch (err) {
@@ -1547,30 +1616,145 @@
       }
     }
 
-    function exportSummaryCSV() {
-      const headers = ['Hạng', 'Lớp', 'Hình thức', 'Tên tác phẩm', 'Số BGK chấm', 'Điểm TB BGK', 'Lượt Bình chọn QR', 'Điểm Tổng hợp'];
-      const sorted = [...STATE.adminRows].sort((a, b) => b.finalScore - a.finalScore);
-      const lines = [headers.join(',')];
-      sorted.forEach((r, idx) => {
-        const cols = [
-          idx + 1,
-          r.lop,
-          `"${(r.hinhthuc || '').replace(/"/g, '""')}"`,
-          `"${(r.tentacpham || '').replace(/"/g, '""')}"`,
-          r.judgeCount,
-          r.bgkAvg,
-          r.votes,
-          r.finalScore
-        ];
-        lines.push(cols.join(','));
-      });
-      const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'Tong_Hop_Ket_Qua_Trai_Tim_Mau_Xanh_2026.csv';
-      a.click();
-      URL.revokeObjectURL(url);
+    async function saveBtcSettings() {
+      if (!STATE.adminPin) return;
+      const maxVotes = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-max-votes').value) || 3)));
+      const voteOpen = document.getElementById('cfg-vote-open').checked;
+      const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
+      const btn = document.getElementById('btn-save-btc-cfg');
+      btn.disabled = true;
+      btn.textContent = 'Đang lưu...';
+      try {
+        const res = await callGas('updateBtcSettings', STATE.adminPin, {
+          maxVotesPerUser: maxVotes,
+          voteOpen: voteOpen,
+          showLiveVotes: showLiveVotes
+        });
+        if (!res.ok) {
+          showToast(res.message || 'Lỗi lưu cấu hình.', 'error');
+          return;
+        }
+        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, voteOpen, showLiveVotes };
+        showToast(res.message, 'success');
+        await loadPublicData();
+      } catch (err) {
+        showToast('Lỗi lưu cấu hình: ' + err.message, 'error');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = '💾 Lưu Thiết Lập BTC';
+      }
+    }
+
+    async function exportSummaryExcel() {
+      if (!STATE.adminPin) return;
+      const btn = document.getElementById('btn-export-excel');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang xuất Excel...';
+      }
+      try {
+        const res = await callGas('getFullExportData', STATE.adminPin);
+        if (!res.ok) {
+          showToast(res.message || 'Không lấy được dữ liệu xuất Excel.', 'error');
+          return;
+        }
+        const rows = [...(res.summary || STATE.adminRows)].sort((a, b) => b.finalScore - a.finalScore);
+        const maxV = Math.max(1, ...rows.map(r => r.votes || 0));
+        const wBgk = (res.config && res.config.weightBgk) || 0.7;
+        const wVote = (res.config && res.config.weightVote) || 0.3;
+
+        if (typeof XLSX !== 'undefined') {
+          const wb = XLSX.utils.book_new();
+
+          // Sheet 1: Bảng Tổng Hợp Kết Quả
+          const s1Data = rows.map((r, idx) => {
+            const voteScaled = (r.votes || 0) > 0 ? Math.round(((r.votes || 0) / maxV) * 10000) / 100 : 0;
+            return {
+              'Hạng': idx + 1,
+              'STT': r.stt,
+              'Lớp': r.lop,
+              'Khối': r.khoi,
+              'Hình thức': r.hinhthuc,
+              'Tên tác phẩm': r.tentacpham || '',
+              'Số BGK chấm': r.judgeCount,
+              'Điểm TB BGK (100đ)': r.bgkAvg,
+              'Lượt bình chọn QR': r.votes,
+              'Điểm QR quy đổi (100đ)': voteScaled,
+              [`Điểm Tổng hợp (${Math.round(wBgk * 100)}% BGK + ${Math.round(wVote * 100)}% QR)`]: r.finalScore,
+              'Link Ảnh': r.linkAnh || ''
+            };
+          });
+          const ws1 = XLSX.utils.json_to_sheet(s1Data);
+          ws1['!cols'] = [
+            { wch: 6 }, { wch: 6 }, { wch: 8 }, { wch: 6 }, { wch: 15 }, { wch: 42 },
+            { wch: 13 }, { wch: 18 }, { wch: 17 }, { wch: 22 }, { wch: 30 }, { wch: 36 }
+          ];
+          XLSX.utils.book_append_sheet(wb, ws1, 'Bang_Tong_Hop');
+
+          // Sheet 2: Chi tiết điểm từng Giám khảo
+          const s2Data = (res.judgeDetails || []).map((j, idx) => ({
+            'STT': idx + 1,
+            'Thời gian': j.thoiGian,
+            'Giám khảo': j.giamKhao,
+            'Lớp': j.lop,
+            'TC1 (30đ)': j.tc1,
+            'TC2 (25đ)': j.tc2,
+            'TC3 (20đ)': j.tc3,
+            'TC4 (15đ)': j.tc4,
+            'TC5 (10đ)': j.tc5,
+            'Tổng điểm (100đ)': j.tong,
+            'Nhận xét': j.nhanXet || ''
+          }));
+          const ws2 = XLSX.utils.json_to_sheet(s2Data.length ? s2Data : [{ 'Ghi chú': 'Chưa có giám khảo nào chấm điểm' }]);
+          ws2['!cols'] = [
+            { wch: 6 }, { wch: 20 }, { wch: 24 }, { wch: 8 },
+            { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 36 }
+          ];
+          XLSX.utils.book_append_sheet(wb, ws2, 'Chi_Tiet_Diem_BGK');
+
+          // Sheet 3: Chi tiết lượt bình chọn
+          const s3Data = (res.voteDetails || []).map((v, idx) => ({
+            'STT': idx + 1,
+            'Thời gian': v.thoiGian,
+            'Lớp': v.lop,
+            'Vai trò': v.vaiTro,
+            'Họ tên': v.hoTen,
+            'Lớp / SĐT': v.donViSdt,
+            'Lời nhắn': v.ghiChu || ''
+          }));
+          const ws3 = XLSX.utils.json_to_sheet(s3Data.length ? s3Data : [{ 'Ghi chú': 'Chưa có lượt bình chọn nào' }]);
+          ws3['!cols'] = [{ wch: 6 }, { wch: 20 }, { wch: 8 }, { wch: 20 }, { wch: 24 }, { wch: 22 }, { wch: 32 }];
+          XLSX.utils.book_append_sheet(wb, ws3, 'Chi_Tiet_Binh_Chon');
+
+          XLSX.writeFile(wb, 'Tong_Hop_Ket_Qua_Trai_Tim_Mau_Xanh_2026.xlsx');
+          showToast('Đã xuất file Excel (.xlsx) đầy đủ 3 sheet!', 'success');
+        } else {
+          // Fallback CSV nếu không tải được SheetJS
+          const headers = ['Hạng', 'Lớp', 'Hình thức', 'Tên tác phẩm', 'Số BGK chấm', 'Điểm TB BGK', 'Lượt Bình chọn QR', 'Điểm Tổng hợp'];
+          const lines = [headers.join(',')];
+          rows.forEach((r, idx) => {
+            lines.push([
+              idx + 1, r.lop, `"${(r.hinhthuc || '').replace(/"/g, '""')}"`,
+              `"${(r.tentacpham || '').replace(/"/g, '""')}"`, r.judgeCount, r.bgkAvg, r.votes, r.finalScore
+            ].join(','));
+          });
+          const blob = new Blob(['\uFEFF' + lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = 'Tong_Hop_Ket_Qua_Trai_Tim_Mau_Xanh_2026.csv';
+          a.click();
+          URL.revokeObjectURL(url);
+          showToast('Đã xuất file tổng hợp (.csv)!', 'info');
+        }
+      } catch (err) {
+        showToast('Lỗi xuất Excel: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '📥 Xuất Bảng Tổng Hợp Excel (.xlsx)';
+        }
+      }
     }
 
     function toggleQrPrintMode() {
