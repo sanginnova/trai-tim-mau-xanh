@@ -69,7 +69,16 @@ function doGet(e) {
   try {
     template = HtmlService.createTemplateFromFile('index');
   } catch (err) {
-    template = HtmlService.createTemplateFromFile('Index');
+    try {
+      template = HtmlService.createTemplateFromFile('Index');
+    } catch (err2) {
+      const lopParam = (e && e.parameter && e.parameter.lop) ? ('?lop=' + encodeURIComponent(String(e.parameter.lop).trim().toUpperCase())) : '';
+      const ghUrl = 'https://sanginnova.github.io/trai-tim-mau-xanh/' + lopParam;
+      return HtmlService.createHtmlOutput(
+        '<meta http-equiv="refresh" content="0;url=' + ghUrl + '">' +
+        '<p>Đang mở <a href="' + ghUrl + '">Triển lãm Trái Tim Màu Xanh</a>...</p>'
+      );
+    }
   }
   template.initialLop = (e && e.parameter && e.parameter.lop) ? String(e.parameter.lop).trim().toUpperCase() : '';
   return template.evaluate()

@@ -553,7 +553,7 @@
     })();
 
     const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
-    const DEFAULT_GAS_API_URL = '';
+    const DEFAULT_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbz_HFpxSHnsMNf_96Ltn46GqHzGo1O5m2HuRyxv9UKpKAL56iSm7HnYGjNeK6uxG7AG/exec';
 
     function getGasApiUrl() {
       const params = new URLSearchParams(window.location.search);
@@ -572,43 +572,43 @@
       setTimeout(() => location.reload(), 800);
     }
 
-    // Fallback data khi mở xem thử trực tiếp file HTML trên máy tính
+    // Dữ liệu dự phòng khởi tạo 0 phiếu
     const LOCAL_FALLBACK_ARTWORKS = [
-      { stt: 1, lop: '10D1', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Hào Khí Việt Nam - Vững Bước quân kì', votes: 18 },
-      { stt: 2, lop: '10D2', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 7 },
-      { stt: 3, lop: '10D3', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Trái tim màu xanh', votes: 24 },
-      { stt: 4, lop: '10D4', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tiếp bước truyền thống, vững bước tương lai', votes: 14 },
-      { stt: 5, lop: '10D5', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '22/12 - Vang mãi bản hùng ca người lính Việt Nam', votes: 19 },
-      { stt: 6, lop: '10D6', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong trái tim người lính', votes: 11 },
-      { stt: 7, lop: '10D7', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân thầy cô - Thắp sáng ước mơ', votes: 16 },
-      { stt: 8, lop: '10D8', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 5 },
-      { stt: 9, lop: '10D9', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Áo lính và bụi phấn', votes: 22 },
-      { stt: 10, lop: '10D10', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân quá khứ - kiến tạo tương lai', votes: 13 },
-      { stt: 11, lop: '10D11', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người thầy lớp nghề', votes: 27 },
-      { stt: 12, lop: '10D12', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Vững tay súng - Sáng trang đời', votes: 12 },
-      { stt: 13, lop: '10D13', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Giữ vững chủ quyền biển đảo Việt Nam', votes: 20 },
-      { stt: 14, lop: '10D14', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 6 },
-      { stt: 15, lop: '10D15', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Quân đội nhân dân Việt Nam', votes: 15 },
-      { stt: 16, lop: '10D16', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sáng mãi phẩm chất bộ đội Cụ Hồ', votes: 14 },
-      { stt: 17, lop: '10D17', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Từ lời Người đến bước chân người lính', votes: 17 },
-      { stt: 18, lop: '11B1', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Bộ đội Cụ Hồ – Vững bước dưới cờ Tổ quốc', votes: 21 },
-      { stt: 19, lop: '11B2', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong tim – Tự hào biên cương, hải đảo', votes: 19 },
-      { stt: 20, lop: '11B3', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 8 },
-      { stt: 21, lop: '11B4', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc màu áo lính - Sáng mãi niềm tin', votes: 15 },
-      { stt: 22, lop: '11B5', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 9 },
-      { stt: 23, lop: '11B6', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc xanh người lính - Niềm tự hào dân tộc', votes: 18 },
-      { stt: 24, lop: '11B7', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'DẤU CHÂN QUÂN HÀNH', votes: 23 },
-      { stt: 25, lop: '11B8', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'NƠI ĐẦU SÓNG - GIỮ TRỌN VẸN TỔ QUỐC', votes: 25 },
-      { stt: 26, lop: '11B9', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 4 },
-      { stt: 27, lop: '11B10', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ngọn cờ Cụ Hồ, ngàn năm rực sáng', votes: 16 },
-      { stt: 28, lop: '11B11', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'TỪ KHÓI LỬA ĐẾN HÒA BÌNH', votes: 14 },
-      { stt: 29, lop: '11B12', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 7 },
-      { stt: 30, lop: '12B1', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người lính Việt Nam – Từ khói lửa chiến tranh đến bầu trời hòa bình', votes: 29 },
-      { stt: 31, lop: '12B2', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ánh xanh truyền lửa, vững bước tương lai', votes: 20 },
-      { stt: 32, lop: '12B3', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'VỮNG BƯỚC DƯỚI LÁ CỜ QUÂN ĐỘI NHÂN DÂN VIỆT NAM', votes: 18 },
-      { stt: 33, lop: '12B4', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người gieo mầm xanh', votes: 26 },
-      { stt: 34, lop: '12B5', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Mảnh ghép tự hào', votes: 15 },
-      { stt: 35, lop: '12B6', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Viết tiếp màu xanh hòa bình', votes: 21 }
+      { stt: 1, lop: '10D1', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Hào Khí Việt Nam - Vững Bước quân kì', votes: 0 },
+      { stt: 2, lop: '10D2', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 0 },
+      { stt: 3, lop: '10D3', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Trái tim màu xanh', votes: 0 },
+      { stt: 4, lop: '10D4', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tiếp bước truyền thống, vững bước tương lai', votes: 0 },
+      { stt: 5, lop: '10D5', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: '22/12 - Vang mãi bản hùng ca người lính Việt Nam', votes: 0 },
+      { stt: 6, lop: '10D6', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong trái tim người lính', votes: 0 },
+      { stt: 7, lop: '10D7', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân thầy cô - Thắp sáng ước mơ', votes: 0 },
+      { stt: 8, lop: '10D8', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 0 },
+      { stt: 9, lop: '10D9', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Áo lính và bụi phấn', votes: 0 },
+      { stt: 10, lop: '10D10', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: 'Tri ân quá khứ - kiến tạo tương lai', votes: 0 },
+      { stt: 11, lop: '10D11', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người thầy lớp nghề', votes: 0 },
+      { stt: 12, lop: '10D12', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Vững tay súng - Sáng trang đời', votes: 0 },
+      { stt: 13, lop: '10D13', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Giữ vững chủ quyền biển đảo Việt Nam', votes: 0 },
+      { stt: 14, lop: '10D14', khoi: '10', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 0 },
+      { stt: 15, lop: '10D15', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Quân đội nhân dân Việt Nam', votes: 0 },
+      { stt: 16, lop: '10D16', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sáng mãi phẩm chất bộ đội Cụ Hồ', votes: 0 },
+      { stt: 17, lop: '10D17', khoi: '10', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Từ lời Người đến bước chân người lính', votes: 0 },
+      { stt: 18, lop: '11B1', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tự hào Bộ đội Cụ Hồ – Vững bước dưới cờ Tổ quốc', votes: 0 },
+      { stt: 19, lop: '11B2', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Tổ quốc trong tim – Tự hào biên cương, hải đảo', votes: 0 },
+      { stt: 20, lop: '11B3', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 0 },
+      { stt: 21, lop: '11B4', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc màu áo lính - Sáng mãi niềm tin', votes: 0 },
+      { stt: 22, lop: '11B5', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 0 },
+      { stt: 23, lop: '11B6', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Sắc xanh người lính - Niềm tự hào dân tộc', votes: 0 },
+      { stt: 24, lop: '11B7', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'DẤU CHÂN QUÂN HÀNH', votes: 0 },
+      { stt: 25, lop: '11B8', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'NƠI ĐẦU SÓNG - GIỮ TRỌN VẸN TỔ QUỐC', votes: 0 },
+      { stt: 26, lop: '11B9', khoi: '11', hinhthuc: 'Báo tường A0', tentacpham: '', votes: 0 },
+      { stt: 27, lop: '11B10', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ngọn cờ Cụ Hồ, ngàn năm rực sáng', votes: 0 },
+      { stt: 28, lop: '11B11', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: 'TỪ KHÓI LỬA ĐẾN HÒA BÌNH', votes: 0 },
+      { stt: 29, lop: '11B12', khoi: '11', hinhthuc: 'Tranh vẽ A1', tentacpham: '', votes: 0 },
+      { stt: 30, lop: '12B1', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người lính Việt Nam – Từ khói lửa chiến tranh đến bầu trời hòa bình', votes: 0 },
+      { stt: 31, lop: '12B2', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Ánh xanh truyền lửa, vững bước tương lai', votes: 0 },
+      { stt: 32, lop: '12B3', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'VỮNG BƯỚC DƯỚI LÁ CỜ QUÂN ĐỘI NHÂN DÂN VIỆT NAM', votes: 0 },
+      { stt: 33, lop: '12B4', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Người gieo mầm xanh', votes: 0 },
+      { stt: 34, lop: '12B5', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Mảnh ghép tự hào', votes: 0 },
+      { stt: 35, lop: '12B6', khoi: '12', hinhthuc: 'Tranh vẽ A1', tentacpham: 'Viết tiếp màu xanh hòa bình', votes: 0 }
     ];
 
     const STATE = {
@@ -1451,7 +1451,8 @@
       if (!IS_GAS) {
         const api = getGasApiUrl();
         if (api) {
-          badge.textContent = 'Đã kết nối Google Sheets';
+          localStorage.removeItem('ttmx_demo_arts');
+          badge.textContent = '🟢 Bản Chính Thức';
           badge.className = 'px-3 py-1.5 rounded-lg bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-xs font-semibold';
         } else {
           badge.textContent = 'Chế độ Demo (Chưa gắn Sheets API)';
