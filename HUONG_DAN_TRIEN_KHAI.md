@@ -53,4 +53,4 @@ Hệ thống gồm **2 file nguồn** (`Code.gs` và `Index.html`), chạy hoàn
 ---
 
 ## Mẹo xem thử giao diện ngay lập tức trên máy tính
-Thầy/cô có thể **nhấp đúp mở trực tiếp file `Index.html`** bằng Chrome/Edge ngay bây giờ (không cần chờ cài Google Sheets) để xem trước toàn bộ giao diện 4 tab, thử chấm điểm BGK (PIN demo `1111`), thử bình chọn và xem mẫu 35 thẻ QR in A4!
+Thầy/cô có thể **nhấp đúp mở trực tiếp file `index.html`** bằng Chrome/Edge ngay bây giờ (không cần chờ cài Google Sheets) để xem trước toàn bộ giao diện 4 tab, thử chấm điểm BGK, thử bình chọn và xem mẫu 35 thẻ QR in A4!
