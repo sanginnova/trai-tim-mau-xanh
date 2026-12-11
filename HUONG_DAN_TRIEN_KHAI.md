@@ -25,7 +25,7 @@ Hệ thống gồm **2 file nguồn** (`Code.gs` và `Index.html`), chạy hoàn
    * Bấm **Xem lại quyền (Review permissions)** -> chọn tài khoản Google của thầy/cô.
    * Nếu hiện cảnh báo *"Ứng dụng chưa được xác minh"*: bấm **Nâng cao (Advanced)** -> **Đi tới ... (không an toàn)** -> **Cho phép (Allow)**.
 4. Quay lại tab Google Sheets sẽ thấy tự động tạo đủ 5 sheet:
-   * `Cau_Hinh`: Chỉnh sửa quy tắc bình chọn (mặc định tối đa `3` lượt/người, tỷ trọng `70%` BGK + `30%` Bình chọn, mã PIN BTC mặc định `221226`).
+   * `Cau_Hinh`: Chỉnh sửa quy tắc bình chọn (số lượt/người, ngày giờ đóng/mở cổng, tỷ trọng `70%` BGK + `30%` Bình chọn, mã PIN BTC).
    * `DS_BGK`: Điền đầy đủ tên các thầy cô Giám khảo và đổi mã PIN riêng cho từng người.
    * `Tac_Pham`: Danh sách 35 lớp (`10D1`–`12B6`).
    * `Binh_Chon`: Tự động lưu từng lượt quét QR của HS/GV/PHHS.
@@ -44,7 +44,7 @@ Hệ thống gồm **2 file nguồn** (`Code.gs` và `Index.html`), chạy hoàn
 ---
 
 ## BƯỚC 5: Đồng bộ Thuyết minh & In 35 Thẻ QR dán lên giá tranh
-1. Mở **URL Ứng dụng web** vừa copy -> bấm sang tab **`🛠️ BTC & In 35 Thẻ QR`** -> nhập PIN BTC (mặc định **`221226`**).
+1. Mở **URL Ứng dụng web** vừa copy -> bấm sang tab **`🛠️ BTC & In 35 Thẻ QR`** -> nhập PIN BTC *(xem/đổi tại sheet `Cau_Hinh`)*.
 2. Bấm nút **`🔄 Đồng bộ Thuyết minh Drive`**: Hệ thống tự quét thư mục Google Drive nộp bài của trường (`1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6`), khớp tên file theo mã lớp (`10D1`, `11B2`, ...) và tự bật quyền xem công khai để người quét QR đọc được ngay.
 3. Dùng nút **`Sửa`** trên bảng để điền bổ sung tên tác phẩm của 7 lớp còn thiếu (`10D2`, `10D8`, `10D14`, `11B3`, `11B5`, `11B9`, `11B12`) hoặc gắn thêm link ảnh chụp tranh sau khi dựng xong sảnh A1 (15/12).
 4. Bấm **`🖨️ Tạo & In 35 Thẻ QR`** -> dán đường link Web App URL ở Bước 4 -> bấm **`Tạo 35 Mã QR Ngay`** -> bấm **`🖨️ In / Lưu PDF (A4)`**.

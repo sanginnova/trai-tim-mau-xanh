@@ -143,7 +143,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['MAX_VOTES_PER_USER', 3, 'Số tác phẩm tối đa mỗi người được bình chọn']);
     cfgSheet.appendRow(['WEIGHT_BGK', 0.7, 'Tỷ trọng điểm Ban Giám Khảo (0.7 = 70%)']);
     cfgSheet.appendRow(['WEIGHT_VOTE', 0.3, 'Tỷ trọng điểm Bình chọn online (0.3 = 30%)']);
-    cfgSheet.appendRow(['ADMIN_PIN', '221226', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
+    cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
     cfgSheet.appendRow(['VOTE_START_AT', '', 'Ngày giờ mở cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     styleHeader_(cfgSheet, 3);
@@ -283,7 +283,7 @@ function getConfig_() {
     maxVotesPerUser: Number(cfg.MAX_VOTES_PER_USER) || 3,
     weightBgk: Number(cfg.WEIGHT_BGK) || 0.7,
     weightVote: Number(cfg.WEIGHT_VOTE) || 0.3,
-    adminPin: String(cfg.ADMIN_PIN || '221226').trim(),
+    adminPin: String(cfg.ADMIN_PIN || '686868').trim(),
     voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
     voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT)
   };
@@ -964,4 +964,29 @@ function getFullExportData(adminPin) {
     judgeDetails: judgeDetails,
     voteDetails: voteDetails
   };
+}
+
+/**
+ * Chạy 1 lần trong Apps Script Editor để đặt lại mã PIN BTC mặc định thành 686868 trên Google Sheets
+ */
+function resetAdminPinDefault() {
+  ensureInitialized_();
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+  const rows = cfgSheet.getDataRange().getValues();
+  let updated = false;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === 'ADMIN_PIN') {
+      const cell = cfgSheet.getRange(i + 1, 2);
+      cell.setNumberFormat('@');
+      cell.setValue('686868');
+      updated = true;
+      break;
+    }
+  }
+  if (!updated) {
+    cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
+    cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
+  }
+  return { ok: true, message: 'Đã cập nhật mã PIN BTC mặc định trong sheet Cau_Hinh.' };
 }

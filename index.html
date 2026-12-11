@@ -333,7 +333,7 @@
           <p class="text-xs text-slate-500 mt-1">Nhập mã PIN BTC để tổng hợp điểm BGK, đồng bộ Drive và In 35 Thẻ QR</p>
         </div>
         <div class="space-y-3">
-          <input type="password" id="admin-pin-input" placeholder="Nhập PIN BTC (Mặc định: 221226)"
+          <input type="password" id="admin-pin-input" placeholder="Nhập mã PIN Ban Tổ Chức"
             class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
           <button onclick="loginAdmin()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-sm transition">
             Xác Nhận Truy Cập BTC
@@ -351,8 +351,11 @@
               <p class="text-xs text-slate-500">Tổng hợp điểm BGK + Khán giả, đồng bộ link thuyết minh Drive & In bộ 35 thẻ QR trưng bày</p>
             </div>
             <div class="flex flex-wrap gap-2">
+              <button onclick="openBatchUploadModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
+                📂 Tải Nhiều Ảnh Cùng Lúc
+              </button>
               <button onclick="syncDrive()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
-                🔄 Đồng bộ Thuyết minh Drive
+                🔄 Đồng bộ Drive
               </button>
               <button onclick="exportSummaryExcel()" id="btn-export-excel" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
                 📥 Xuất Bảng Tổng Hợp Excel (.xlsx)
@@ -361,6 +364,20 @@
                 🖨️ Tạo & In 35 Thẻ QR
               </button>
             </div>
+          </div>
+
+          <!-- Quy ước đặt tên file ảnh hàng loạt -->
+          <div class="rounded-xl bg-amber-50 border border-amber-200 px-3.5 py-2.5 text-xs text-amber-950 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+              <strong>📌 Quy ước đặt tên file ảnh để tự động nhận diện đúng lớp:</strong>
+              <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200 font-bold text-emerald-900">[MãLớp]_[MôTả].jpg</span>
+              hoặc
+              <span class="font-mono bg-white px-1.5 py-0.5 rounded border border-amber-200 font-bold text-emerald-900">[MãLớp].jpg</span>
+              <span class="text-slate-600">(VD: <code class="font-bold">10D1.jpg</code>, <code class="font-bold">10D12_TranhA1.png</code>, <code class="font-bold">11B8 - Bao tuong.jpg</code>)</span>
+            </div>
+            <button type="button" onclick="openBatchUploadModal()" class="shrink-0 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-700 text-white font-bold text-[11px]">
+              Chọn nhiều ảnh ngay ↗
+            </button>
           </div>
 
           <!-- BTC Voting Rules Config -->
@@ -629,6 +646,74 @@
       <div class="flex gap-2 pt-2">
         <button onclick="closeEditModal()" class="flex-1 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-bold text-xs">Hủy</button>
         <button id="em-save-btn" onclick="saveEditModal()" class="flex-1 py-2.5 rounded-xl bg-emerald-800 text-white font-bold text-xs">Lưu Thay Đổi</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL: TẢI LÊN NHIỀU ẢNH CÙNG LÚC & TỰ NHẬN DIỆN LỚP -->
+  <div id="batch-upload-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
+    <div class="bg-white rounded-2xl max-w-3xl w-full max-h-[92vh] flex flex-col shadow-2xl border border-emerald-100 overflow-hidden">
+      <div class="hero-gradient text-white p-4 flex items-center justify-between gap-3">
+        <div>
+          <h3 class="font-extrabold text-base">📂 Tải Lên Nhiều Ảnh Tác Phẩm Cùng Lúc</h3>
+          <p class="text-[11px] text-emerald-100 mt-0.5">Hệ thống tự động tách mã lớp từ tên tệp ảnh và gắn vào đúng lớp tương ứng</p>
+        </div>
+        <button onclick="closeBatchUploadModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold">✕</button>
+      </div>
+
+      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1">
+        <div class="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-950 space-y-1">
+          <div class="font-extrabold">📌 Cấu trúc đặt tên tệp ảnh chuẩn (Bắt buộc có mã lớp tách biệt):</div>
+          <div>• Đúng chuẩn: <code class="bg-white px-1.5 py-0.5 rounded font-bold border border-amber-200">10D1.jpg</code>, <code class="bg-white px-1.5 py-0.5 rounded font-bold border border-amber-200">10D12_HaoKhi.png</code>, <code class="bg-white px-1.5 py-0.5 rounded font-bold border border-amber-200">11B8 - Bao tuong.jpg</code>, <code class="bg-white px-1.5 py-0.5 rounded font-bold border border-amber-200">12B6_TranhA1.webp</code></div>
+          <div class="text-[11px] text-amber-800">• Lưu ý: Không viết dính liền số/chữ khác vào mã lớp (ví dụ tránh <code class="line-through">lop10D1a.jpg</code>). Nếu tệp chưa khớp tự động, BTC vẫn có thể chọn lại lớp ngay trong bảng bên dưới.</div>
+        </div>
+
+        <label class="flex flex-col items-center justify-center border-2 border-dashed border-emerald-300 bg-emerald-50/50 hover:bg-emerald-50 rounded-2xl p-5 cursor-pointer transition text-center">
+          <span class="text-2xl mb-1">🖼️</span>
+          <span class="text-sm font-extrabold text-emerald-900">Nhấn vào đây để chọn nhiều ảnh từ máy tính / điện thoại</span>
+          <span class="text-xs text-slate-500 mt-0.5">Hỗ trợ JPG, PNG, WEBP — Có thể chọn 10, 20 hoặc cả 35 ảnh một lần</span>
+          <input type="file" id="batch-image-picker" accept="image/*" multiple class="hidden" onchange="handleBatchImagesPicked(this)" />
+        </label>
+
+        <!-- Progress bar -->
+        <div id="batch-progress-wrap" class="hidden bg-emerald-50 border border-emerald-200 rounded-xl p-3 space-y-1.5">
+          <div class="flex justify-between text-xs font-bold text-emerald-900">
+            <span id="batch-progress-text">Đang chuẩn bị...</span>
+            <span id="batch-progress-pct">0%</span>
+          </div>
+          <div class="w-full bg-emerald-200 rounded-full h-2">
+            <div id="batch-progress-bar" class="bg-emerald-700 h-2 rounded-full transition-all" style="width:0%"></div>
+          </div>
+        </div>
+
+        <!-- Preview Table -->
+        <div id="batch-preview-wrap" class="hidden space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <span id="batch-summary-stats" class="font-bold text-slate-700"></span>
+            <button type="button" onclick="clearBatchItems()" class="text-rose-600 font-bold hover:underline">Xóa danh sách chọn lại</button>
+          </div>
+          <div class="border border-slate-200 rounded-xl overflow-hidden">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 font-bold">
+                  <th class="py-2 px-3">Ảnh</th>
+                  <th class="py-2 px-3">Tên tệp gốc</th>
+                  <th class="py-2 px-3">Lớp gán tự động</th>
+                  <th class="py-2 px-3">Trạng thái</th>
+                </tr>
+              </thead>
+              <tbody id="batch-preview-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-4 border-t border-slate-100 bg-slate-50 flex flex-wrap gap-2 justify-end">
+        <button type="button" onclick="closeBatchUploadModal()" class="px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-slate-700 font-bold text-xs">Đóng</button>
+        <button type="button" id="btn-start-batch-upload" onclick="startBatchUpload()" disabled
+          class="px-5 py-2.5 rounded-xl bg-emerald-800 hover:bg-emerald-900 disabled:bg-slate-300 text-white font-extrabold text-xs shadow transition">
+          🚀 Bắt Đầu Tải Lên & Gắn Ảnh
+        </button>
       </div>
     </div>
   </div>
@@ -948,7 +1033,7 @@
         return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/100 điểm - Demo).`, saved: allScores[p.judgeName][p.lop] };
       }
       if (fnName === 'getAdminSummary') {
-        if (args[0] !== '221226') return { ok: false, message: 'Sai PIN BTC (Mặc định: 221226)' };
+        if (String(args[0] || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
         const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
         const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
         let maxV = Math.max(1, ...arts.map(a => a.votes || 0));
@@ -967,7 +1052,7 @@
       }
       if (fnName === 'updateArtworkMeta') {
         const [pin, item] = args;
-        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
         const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
         const idx = arts.findIndex(a => a.lop === item.lop);
         if (idx >= 0) {
@@ -978,7 +1063,7 @@
       }
       if (fnName === 'uploadArtworkImage') {
         const [pin, lop, base64Data] = args;
-        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
         const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
         const idx = arts.findIndex(a => a.lop === lop);
         if (idx >= 0) {
@@ -989,7 +1074,7 @@
       }
       if (fnName === 'updateBtcSettings') {
         const [pin, s] = args;
-        if (pin !== '221226') return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
         const sDt = parseVnLocalDt(s.voteStartAt);
         const eDt = parseVnLocalDt(s.voteEndAt);
         if (sDt && eDt && eDt.getTime() <= sDt.getTime()) {
@@ -1628,6 +1713,178 @@
       } catch (err) {
         showToast('Lỗi tải ảnh: ' + err.message, 'error');
       }
+    }
+
+    // ==================== BATCH MULTI-IMAGE UPLOAD ====================
+    let _batchItems = [];
+
+    function detectClassFromFileName(fileName) {
+      const base = String(fileName || '').replace(/\.[^.]+$/, '').toUpperCase();
+      const sortedLops = [...STATE.artworks.map(a => a.lop)].sort((a, b) => b.length - a.length);
+      for (const lop of sortedLops) {
+        const re = new RegExp('(?:^|[^A-Z0-9])' + lop.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '(?:[^A-Z0-9]|$)');
+        if (re.test(base)) return lop;
+      }
+      return '';
+    }
+
+    function openBatchUploadModal() {
+      if (!STATE.adminPin) return;
+      document.getElementById('batch-progress-wrap').classList.add('hidden');
+      document.getElementById('batch-upload-modal').classList.remove('hidden');
+    }
+
+    function closeBatchUploadModal() {
+      document.getElementById('batch-upload-modal').classList.add('hidden');
+    }
+
+    function clearBatchItems() {
+      _batchItems.forEach(it => { if (it.previewUrl) URL.revokeObjectURL(it.previewUrl); });
+      _batchItems = [];
+      document.getElementById('batch-image-picker').value = '';
+      renderBatchPreviewTable();
+    }
+
+    function handleBatchImagesPicked(input) {
+      const files = Array.from(input.files || []);
+      if (!files.length) return;
+      _batchItems.forEach(it => { if (it.previewUrl) URL.revokeObjectURL(it.previewUrl); });
+      _batchItems = files.map((file, idx) => ({
+        id: idx,
+        file,
+        fileName: file.name,
+        previewUrl: URL.createObjectURL(file),
+        lop: detectClassFromFileName(file.name),
+        status: 'pending' // pending | uploading | done | error
+      }));
+      renderBatchPreviewTable();
+    }
+
+    function updateBatchItemLop(idx, newLop) {
+      if (_batchItems[idx]) {
+        _batchItems[idx].lop = newLop;
+        renderBatchPreviewTable();
+      }
+    }
+
+    function renderBatchPreviewTable() {
+      const wrap = document.getElementById('batch-preview-wrap');
+      const btn = document.getElementById('btn-start-batch-upload');
+      if (_batchItems.length === 0) {
+        wrap.classList.add('hidden');
+        btn.disabled = true;
+        btn.textContent = '🚀 Bắt Đầu Tải Lên & Gắn Ảnh';
+        return;
+      }
+      wrap.classList.remove('hidden');
+
+      const lopCounts = {};
+      _batchItems.forEach(it => { if (it.lop) lopCounts[it.lop] = (lopCounts[it.lop] || 0) + 1; });
+
+      const matched = _batchItems.filter(it => Boolean(it.lop)).length;
+      const unmatched = _batchItems.length - matched;
+      document.getElementById('batch-summary-stats').textContent =
+        `Đã chọn ${_batchItems.length} ảnh • Nhận diện khớp: ${matched} ảnh` + (unmatched ? ` • Chưa khớp: ${unmatched} ảnh` : '');
+
+      const classOptions = ['<option value="">-- Chọn lớp --</option>']
+        .concat(STATE.artworks.map(a => `<option value="${escapeHtml(a.lop)}">${escapeHtml(a.lop)}</option>`));
+
+      document.getElementById('batch-preview-tbody').innerHTML = _batchItems.map((it, idx) => {
+        const isDup = it.lop && lopCounts[it.lop] > 1;
+        const existingArt = STATE.adminRows.find(r => r.lop === it.lop);
+        let statusHtml = '';
+        if (it.status === 'done') {
+          statusHtml = '<span class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-bold">✅ Đã lưu</span>';
+        } else if (it.status === 'uploading') {
+          statusHtml = '<span class="px-2 py-0.5 rounded bg-blue-100 text-blue-800 font-bold">⏳ Đang tải...</span>';
+        } else if (it.status === 'error') {
+          statusHtml = `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">❌ ${escapeHtml(it.errorMsg || 'Lỗi')}</span>`;
+        } else if (!it.lop) {
+          statusHtml = '<span class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 font-bold">⚠️ Chưa khớp lớp</span>';
+        } else if (isDup) {
+          statusHtml = '<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-700 font-bold">⚠️ Trùng lớp</span>';
+        } else if (existingArt && existingArt.linkAnh) {
+          statusHtml = '<span class="px-2 py-0.5 rounded bg-blue-50 text-blue-700 font-bold">🔄 Sẽ thay ảnh cũ</span>';
+        } else {
+          statusHtml = `<span class="px-2 py-0.5 rounded bg-emerald-50 text-emerald-800 font-bold">✓ Khớp ${escapeHtml(it.lop)}</span>`;
+        }
+
+        const selHtml = classOptions.map(opt =>
+          opt.replace(`value="${it.lop}"`, `value="${it.lop}" selected`)
+        ).join('');
+
+        return `
+          <tr>
+            <td class="py-2 px-3">
+              <img src="${it.previewUrl}" class="w-14 h-10 object-cover rounded-lg border border-slate-200" />
+            </td>
+            <td class="py-2 px-3 font-mono text-[11px] text-slate-700 break-all">${escapeHtml(it.fileName)}</td>
+            <td class="py-2 px-3">
+              <select onchange="updateBatchItemLop(${idx}, this.value)" ${it.status === 'done' || it.status === 'uploading' ? 'disabled' : ''}
+                class="px-2 py-1 rounded-lg border ${it.lop && !isDup ? 'border-emerald-300 bg-emerald-50 text-emerald-900 font-bold' : 'border-amber-300 bg-amber-50'}">
+                ${selHtml}
+              </select>
+            </td>
+            <td class="py-2 px-3 whitespace-nowrap">${statusHtml}</td>
+          </tr>`;
+      }).join('');
+
+      const readyCount = _batchItems.filter(it => it.lop && it.status !== 'done').length;
+      btn.disabled = readyCount === 0;
+      btn.textContent = readyCount > 0 ? `🚀 Tải Lên ${readyCount} Ảnh Hợp Lệ` : '🚀 Bắt Đầu Tải Lên & Gắn Ảnh';
+    }
+
+    async function startBatchUpload() {
+      const targets = _batchItems.filter(it => it.lop && it.status !== 'done');
+      if (!targets.length || !STATE.adminPin) return;
+
+      const btn = document.getElementById('btn-start-batch-upload');
+      const progWrap = document.getElementById('batch-progress-wrap');
+      const progText = document.getElementById('batch-progress-text');
+      const progPct = document.getElementById('batch-progress-pct');
+      const progBar = document.getElementById('batch-progress-bar');
+
+      btn.disabled = true;
+      progWrap.classList.remove('hidden');
+
+      let okCount = 0;
+      let errCount = 0;
+
+      for (let i = 0; i < targets.length; i++) {
+        const it = targets[i];
+        it.status = 'uploading';
+        const pct = Math.round((i / targets.length) * 100);
+        progText.textContent = `Đang nén & tải (${i + 1}/${targets.length}): Lớp ${it.lop}...`;
+        progPct.textContent = pct + '%';
+        progBar.style.width = pct + '%';
+        renderBatchPreviewTable();
+
+        try {
+          const compressed = await compressImageFile(it.file);
+          const res = await callGas('uploadArtworkImage', STATE.adminPin, it.lop, compressed.dataUrl, compressed.mimeType, compressed.fileName);
+          if (res && res.ok) {
+            it.status = 'done';
+            okCount++;
+          } else {
+            it.status = 'error';
+            it.errorMsg = (res && res.message) || 'Lỗi';
+            errCount++;
+          }
+        } catch (err) {
+          it.status = 'error';
+          it.errorMsg = err.message || 'Lỗi kết nối';
+          errCount++;
+        }
+        renderBatchPreviewTable();
+      }
+
+      progText.textContent = `Hoàn tất: ${okCount} ảnh thành công` + (errCount ? `, ${errCount} lỗi` : '');
+      progPct.textContent = '100%';
+      progBar.style.width = '100%';
+
+      await loadPublicData();
+      await refreshAdminSummary();
+      showToast(`Đã tải lên thành công ${okCount}/${targets.length} ảnh tác phẩm!`, okCount > 0 ? 'success' : 'error');
     }
 
     async function syncDrive() {
