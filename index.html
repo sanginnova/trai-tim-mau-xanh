@@ -215,11 +215,6 @@
               </div>
             </div>
 
-            <div id="jf-doc-link-wrap" class="bg-slate-50 rounded-xl p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
-              <span class="text-slate-600 font-medium">📄 Hồ sơ thuyết minh tác phẩm:</span>
-              <a id="jf-doc-link" href="#" target="_blank" class="px-3 py-1.5 rounded-lg bg-emerald-700 text-white font-bold hover:bg-emerald-800">Mở xem bài thuyết minh ↗</a>
-            </div>
-
             <!-- 5 Criteria -->
             <div class="space-y-4">
               <!-- TC1 -->
@@ -440,14 +435,11 @@
           <img id="vm-img" src="" alt="Ảnh tác phẩm" class="w-full max-h-64 object-contain mx-auto" />
         </div>
 
-        <!-- Summary / Presentation -->
+        <!-- Summary -->
         <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-100 space-y-2">
-          <div class="text-xs font-extrabold text-emerald-900 uppercase">📖 Giới thiệu & Thuyết minh tác phẩm</div>
+          <div class="text-xs font-extrabold text-emerald-900 uppercase">📖 Giới thiệu tác phẩm</div>
           <p id="vm-tomtat" class="text-xs sm:text-sm text-slate-700 leading-relaxed"></p>
           <div class="pt-1 flex flex-wrap gap-2">
-            <a id="vm-doc-btn" href="#" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold">
-              📄 Xem File Thuyết Minh Chi Tiết ↗
-            </a>
             <span id="vm-votes-badge" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold"></span>
           </div>
         </div>
@@ -964,9 +956,6 @@
         imgWrap.classList.add('hidden');
       }
 
-      const docBtn = document.getElementById('vm-doc-btn');
-      docBtn.href = a.linkThuyetMinh || STATE.driveFolderUrl;
-
       document.getElementById('vm-votes-badge').textContent = a.votes !== null ? `❤️ ${a.votes} lượt bình chọn` : '🔒 Bình chọn ẩn';
 
       const voted = getLocalVotedClasses();
@@ -1164,7 +1153,6 @@
       document.getElementById('jf-lop').textContent = 'LỚP ' + a.lop;
       document.getElementById('jf-hinhthuc').textContent = a.hinhthuc;
       document.getElementById('jf-tentacpham').textContent = a.tentacpham || `(Lớp ${a.lop} chưa cập nhật tên tác phẩm)`;
-      document.getElementById('jf-doc-link').href = a.linkThuyetMinh || STATE.driveFolderUrl;
 
       const existing = STATE.judgeAuth.myScores[lop];
       document.getElementById('rng-tc1').value = existing ? existing.tc1 : 25;
