@@ -144,6 +144,8 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['WEIGHT_BGK', 0.7, 'Tỷ trọng điểm Ban Giám Khảo (0.7 = 70%)']);
     cfgSheet.appendRow(['WEIGHT_VOTE', 0.3, 'Tỷ trọng điểm Bình chọn online (0.3 = 30%)']);
     cfgSheet.appendRow(['ADMIN_PIN', '221226', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
+    cfgSheet.appendRow(['VOTE_START_AT', '', 'Ngày giờ mở cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
+    cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     styleHeader_(cfgSheet, 3);
   }
 
@@ -204,6 +206,67 @@ function styleHeader_(sheet, numCols) {
   sheet.setFrozenRows(1);
 }
 
+function formatDateTimeLocal_(val) {
+  if (!val) return '';
+  if (val instanceof Date) {
+    return Utilities.formatDate(val, 'Asia/Ho_Chi_Minh', "yyyy-MM-dd'T'HH:mm");
+  }
+  const s = String(val).trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/.test(s)) return s.slice(0, 16);
+  if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}/.test(s)) return s.slice(0, 10) + 'T' + s.slice(11, 16);
+  return '';
+}
+
+function parseVnDateTime_(str) {
+  const s = formatDateTimeLocal_(str);
+  if (!s) return null;
+  const d = new Date(s + ':00+07:00');
+  return isNaN(d.getTime()) ? null : d;
+}
+
+function formatVnDisplay_(str) {
+  const s = formatDateTimeLocal_(str);
+  if (!s) return '';
+  const parts = s.split('T');
+  const dParts = parts[0].split('-');
+  return parts[1] + ' ngày ' + dParts[2] + '/' + dParts[1] + '/' + dParts[0];
+}
+
+function computeVoteStatus_(cfg) {
+  if (!cfg.voteOpen) {
+    return {
+      effectiveVoteOpen: false,
+      code: 'MANUAL_CLOSED',
+      message: 'Cổng bình chọn đang tạm đóng theo quyết định của Ban Tổ chức.'
+    };
+  }
+  const now = new Date();
+  const startDt = parseVnDateTime_(cfg.voteStartAt);
+  const endDt = parseVnDateTime_(cfg.voteEndAt);
+
+  if (startDt && now.getTime() < startDt.getTime()) {
+    return {
+      effectiveVoteOpen: false,
+      code: 'NOT_STARTED',
+      message: 'Cổng bình chọn chưa mở. Thời gian mở: ' + formatVnDisplay_(cfg.voteStartAt) + '.'
+    };
+  }
+  if (endDt && now.getTime() > endDt.getTime()) {
+    return {
+      effectiveVoteOpen: false,
+      code: 'ENDED',
+      message: 'Cổng bình chọn đã kết thúc lúc ' + formatVnDisplay_(cfg.voteEndAt) + '.'
+    };
+  }
+  return {
+    effectiveVoteOpen: true,
+    code: 'OPEN',
+    message: endDt
+      ? ('Cổng bình chọn đang mở (đến ' + formatVnDisplay_(cfg.voteEndAt) + ').')
+      : 'Cổng bình chọn đang mở.'
+  };
+}
+
 function getConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
@@ -214,14 +277,21 @@ function getConfig_() {
     const v = values[i][1];
     if (k) cfg[k] = v;
   }
-  return {
+  const result = {
     voteOpen: String(cfg.VOTE_OPEN).toUpperCase() !== 'FALSE',
     showLiveVotes: String(cfg.SHOW_LIVE_VOTES).toUpperCase() !== 'FALSE',
     maxVotesPerUser: Number(cfg.MAX_VOTES_PER_USER) || 3,
     weightBgk: Number(cfg.WEIGHT_BGK) || 0.7,
     weightVote: Number(cfg.WEIGHT_VOTE) || 0.3,
-    adminPin: String(cfg.ADMIN_PIN || '221226').trim()
+    adminPin: String(cfg.ADMIN_PIN || '221226').trim(),
+    voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
+    voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT)
   };
+  const st = computeVoteStatus_(result);
+  result.effectiveVoteOpen = st.effectiveVoteOpen;
+  result.voteStatusCode = st.code;
+  result.voteStatusMessage = st.message;
+  return result;
 }
 
 /**
@@ -280,6 +350,11 @@ function getPublicDashboardData(deviceToken) {
     ok: true,
     config: {
       voteOpen: cfg.voteOpen,
+      effectiveVoteOpen: cfg.effectiveVoteOpen,
+      voteStatusCode: cfg.voteStatusCode,
+      voteStatusMessage: cfg.voteStatusMessage,
+      voteStartAt: cfg.voteStartAt,
+      voteEndAt: cfg.voteEndAt,
       showLiveVotes: cfg.showLiveVotes,
       maxVotesPerUser: cfg.maxVotesPerUser,
       weightBgk: cfg.weightBgk,
@@ -310,8 +385,8 @@ function toggleVote(payload) {
   try {
     ensureInitialized_();
     const cfg = getConfig_();
-    if (!cfg.voteOpen) {
-      return { ok: false, message: 'Cổng bình chọn đã đóng theo quyết định của Ban Tổ chức.' };
+    if (!cfg.effectiveVoteOpen) {
+      return { ok: false, message: cfg.voteStatusMessage || 'Cổng bình chọn hiện đang đóng.' };
     }
 
     const lop = String(payload.lop || '').trim().toUpperCase();
@@ -766,11 +841,21 @@ function updateBtcSettings(adminPin, settings) {
   const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 3)));
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
+  const voteStartAt = formatDateTimeLocal_(settings.voteStartAt || '');
+  const voteEndAt = formatDateTimeLocal_(settings.voteEndAt || '');
+
+  const startDt = parseVnDateTime_(voteStartAt);
+  const endDt = parseVnDateTime_(voteEndAt);
+  if (startDt && endDt && endDt.getTime() <= startDt.getTime()) {
+    return { ok: false, message: 'Ngày giờ đóng cổng phải sau ngày giờ mở cổng bình chọn!' };
+  }
 
   const updates = {
     MAX_VOTES_PER_USER: maxVotes,
     VOTE_OPEN: voteOpenStr,
-    SHOW_LIVE_VOTES: showLiveStr
+    SHOW_LIVE_VOTES: showLiveStr,
+    VOTE_START_AT: voteStartAt,
+    VOTE_END_AT: voteEndAt
   };
 
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -781,13 +866,18 @@ function updateBtcSettings(adminPin, settings) {
     let found = false;
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][0]).trim() === key) {
-        cfgSheet.getRange(i + 1, 2).setValue(updates[key]);
+        const cell = cfgSheet.getRange(i + 1, 2);
+        if (key === 'VOTE_START_AT' || key === 'VOTE_END_AT') cell.setNumberFormat('@');
+        cell.setValue(updates[key]);
         found = true;
         break;
       }
     }
     if (!found) {
       cfgSheet.appendRow([key, updates[key], 'Cấu hình BTC']);
+      if (key === 'VOTE_START_AT' || key === 'VOTE_END_AT') {
+        cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
+      }
     }
   });
 
@@ -796,12 +886,17 @@ function updateBtcSettings(adminPin, settings) {
     ok: true,
     config: {
       voteOpen: newCfg.voteOpen,
+      effectiveVoteOpen: newCfg.effectiveVoteOpen,
+      voteStatusCode: newCfg.voteStatusCode,
+      voteStatusMessage: newCfg.voteStatusMessage,
+      voteStartAt: newCfg.voteStartAt,
+      voteEndAt: newCfg.voteEndAt,
       showLiveVotes: newCfg.showLiveVotes,
       maxVotesPerUser: newCfg.maxVotesPerUser,
       weightBgk: newCfg.weightBgk,
       weightVote: newCfg.weightVote
     },
-    message: 'Đã lưu cấu hình: Mỗi điện thoại được bình chọn tối đa ' + newCfg.maxVotesPerUser + ' tác phẩm.'
+    message: 'Đã lưu cấu hình! ' + newCfg.voteStatusMessage + ' (Tối đa ' + newCfg.maxVotesPerUser + ' tác phẩm/điện thoại).'
   };
 }
 
