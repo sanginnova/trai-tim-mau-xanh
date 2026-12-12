@@ -241,7 +241,8 @@ function doPost(e) {
       updateBtcSettings: updateBtcSettings,
       getFullExportData: getFullExportData,
       saveJudgesList: saveJudgesList,
-      adminAddVotes: adminAddVotes
+      adminAddVotes: adminAddVotes,
+      resetExhibitionData: resetExhibitionData
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -1198,6 +1199,9 @@ function adminAddVotes(adminPin, lop, deltaCount, note) {
     if (String(adminPin).trim() !== cfg.adminPin) {
       return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
     }
+    if (cfg.effectiveVoteOpen) {
+      return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp. Hãy đóng cổng bình chọn trước!' };
+    }
 
     const targetLop = String(lop || '').trim().toUpperCase();
     const delta = Math.round(Number(deltaCount) || 0);
@@ -1269,6 +1273,57 @@ function adminAddVotes(adminPin, lop, deltaCount, note) {
       newVotes: newVotes,
       message: (delta > 0 ? ('Đã thêm +' + delta) : ('Đã giảm ' + delta)) + ' phiếu cho lớp ' + targetLop + ' (Hiện tại: ' + newVotes + ' phiếu).'
     };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Reset dữ liệu phiếu bình chọn / điểm BGK (chỉ cho phép khi Cổng bình chọn đang ĐÓNG để đảm bảo minh bạch)
+ */
+function resetExhibitionData(adminPin, mode) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ensureInitialized_();
+    const cfg = getConfig_();
+    if (String(adminPin).trim() !== cfg.adminPin) {
+      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+    }
+    if (cfg.effectiveVoteOpen) {
+      return {
+        ok: false,
+        message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở! Để bảo toàn minh bạch, BTC vui lòng bấm "🔒 Đóng Bình Chọn Ngay" trước khi reset dữ liệu.'
+      };
+    }
+
+    const cleanMode = String(mode || 'votes').trim().toLowerCase();
+    if (cleanMode !== 'votes' && cleanMode !== 'scores' && cleanMode !== 'all') {
+      return { ok: false, message: 'Chế độ reset không hợp lệ.' };
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    if (cleanMode === 'votes' || cleanMode === 'all') {
+      const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
+      if (voteSheet.getLastRow() > 1) {
+        voteSheet.deleteRows(2, voteSheet.getLastRow() - 1);
+      }
+    }
+    if (cleanMode === 'scores' || cleanMode === 'all') {
+      const scoreSheet = ss.getSheetByName(SHEET_NAMES.SCORES);
+      if (scoreSheet.getLastRow() > 1) {
+        scoreSheet.deleteRows(2, scoreSheet.getLastRow() - 1);
+      }
+    }
+
+    recalculateTotals_();
+
+    const msgMap = {
+      votes: 'Đã reset toàn bộ Lượt bình chọn khán giả về 0!',
+      scores: 'Đã reset toàn bộ Điểm chấm BGK về 0!',
+      all: 'Đã reset toàn bộ Lượt bình chọn và Điểm BGK về 0 (giữ nguyên danh sách lớp, ảnh & thuyết minh)!'
+    };
+    return { ok: true, mode: cleanMode, message: msgMap[cleanMode] };
   } finally {
     lock.releaseLock();
   }

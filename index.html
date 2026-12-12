@@ -548,6 +548,36 @@
             </div>
           </div>
 
+          <!-- Reset dữ liệu & Bảo toàn công bằng -->
+          <div id="btc-reset-section" class="pt-3 border-t border-slate-100 rounded-xl bg-amber-50/50 border border-amber-200/80 p-3.5 space-y-2.5">
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h4 class="text-xs font-extrabold text-amber-950">🔄 Reset Dữ Liệu Bình Chọn / Điểm Chấm</h4>
+                <p class="text-[11px] text-slate-600 mt-0.5">Dùng để xóa dữ liệu chạy thử trước khi mở cổng chính thức. <strong>Quy tắc minh bạch:</strong> Khi cổng bình chọn đang MỞ, BTC không thể thêm/sửa phiếu hay reset dữ liệu.</p>
+              </div>
+              <span id="btc-reset-lock-badge" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold">
+                🔒 Đang khóa (Cổng đang mở)
+              </span>
+            </div>
+            <div id="btc-reset-lock-banner" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-800">
+              🔒 Khóa bảo toàn minh bạch: Cổng bình chọn đang mở — BTC không được can thiệp sửa điểm hoặc reset dữ liệu. Hãy bấm <strong>"🔒 Đóng Bình Chọn Ngay"</strong> nếu cần tạm đóng!
+            </div>
+            <div id="btc-reset-controls" class="flex flex-wrap gap-2">
+              <button type="button" id="btn-reset-votes" onclick="resetBtcData('votes')"
+                class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                🧹 Reset Lượt Bình Chọn (Về 0)
+              </button>
+              <button type="button" id="btn-reset-scores" onclick="resetBtcData('scores')"
+                class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed">
+                🧹 Reset Điểm Chấm BGK (Về 0)
+              </button>
+              <button type="button" id="btn-reset-all" onclick="resetBtcData('all')"
+                class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm disabled:opacity-45 disabled:cursor-not-allowed">
+                ⚠️ Reset Toàn Bộ Phiếu & Điểm BGK
+              </button>
+            </div>
+          </div>
+
           <!-- GAS Backend URL Config for GitHub Pages -->
           <div class="pt-3 border-t border-slate-100 flex flex-col sm:flex-row gap-2 items-end">
             <div class="flex-1 w-full">
@@ -637,33 +667,38 @@
             </div>
             <span id="admin-photo-stats" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Đã có ảnh: 0/35 lớp</span>
           </div>
-          <!-- BTC Thêm / Điều Chỉnh Phiếu Bình Chọn -->
-          <div class="px-4 py-3 border-b border-emerald-100 bg-rose-50/50 flex flex-col lg:flex-row lg:items-end gap-2.5">
-            <div class="flex flex-wrap sm:flex-nowrap items-end gap-2 flex-1">
-              <div class="w-full sm:w-44">
-                <label class="block text-[11px] font-extrabold text-rose-900 mb-1">❤️ BTC Thêm bình chọn lớp:</label>
-                <select id="btc-vote-lop" class="w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Số phiếu (+/-)</label>
-                <div class="flex items-center gap-1">
-                  <input type="number" id="btc-vote-count" value="1" min="-100" max="500"
-                    class="w-20 px-2.5 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs font-extrabold text-rose-700 focus:outline-none" />
-                  <button type="button" onclick="document.getElementById('btc-vote-count').value=1" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100">+1</button>
-                  <button type="button" onclick="document.getElementById('btc-vote-count').value=5" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100">+5</button>
-                  <button type="button" onclick="document.getElementById('btc-vote-count').value=10" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100">+10</button>
+          <!-- BTC Thêm / Điều Chỉnh Phiếu Bình Chọn (chỉ dùng khi cổng ĐÓNG) -->
+          <div id="btc-add-votes-section" class="px-4 py-3 border-b border-emerald-100 bg-rose-50/50 space-y-2">
+            <div id="btc-add-votes-lock-banner" class="hidden rounded-xl bg-rose-100/80 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-800">
+              🔒 Đang khóa: Trong thời gian cổng bình chọn ĐANG MỞ, BTC không được phép can thiệp thêm/sửa phiếu trực tiếp!
+            </div>
+            <div id="btc-add-votes-controls" class="flex flex-col lg:flex-row lg:items-end gap-2.5">
+              <div class="flex flex-wrap sm:flex-nowrap items-end gap-2 flex-1">
+                <div class="w-full sm:w-44">
+                  <label class="block text-[11px] font-extrabold text-rose-900 mb-1">❤️ BTC Thêm bình chọn lớp:</label>
+                  <select id="btc-vote-lop" class="w-full px-2.5 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-rose-500 disabled:opacity-50"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Số phiếu (+/-)</label>
+                  <div class="flex items-center gap-1">
+                    <input type="number" id="btc-vote-count" value="1" min="-100" max="500"
+                      class="w-20 px-2.5 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs font-extrabold text-rose-700 focus:outline-none disabled:opacity-50" />
+                    <button type="button" onclick="document.getElementById('btc-vote-count').value=1" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100 disabled:opacity-50">+1</button>
+                    <button type="button" onclick="document.getElementById('btc-vote-count').value=5" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100 disabled:opacity-50">+5</button>
+                    <button type="button" onclick="document.getElementById('btc-vote-count').value=10" class="px-2 py-2 sm:py-1.5 rounded-lg bg-white border border-rose-200 text-xs font-bold hover:bg-rose-100 disabled:opacity-50">+10</button>
+                  </div>
+                </div>
+                <div class="flex-1 min-w-[160px] w-full sm:w-auto">
+                  <label class="block text-[11px] font-bold text-slate-600 mb-1">Ghi chú (tùy chọn)</label>
+                  <input type="text" id="btc-vote-note" placeholder="VD: Phiếu đại biểu / BTC bổ sung..."
+                    class="w-full px-3 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs focus:outline-none disabled:opacity-50" />
                 </div>
               </div>
-              <div class="flex-1 min-w-[160px] w-full sm:w-auto">
-                <label class="block text-[11px] font-bold text-slate-600 mb-1">Ghi chú (tùy chọn)</label>
-                <input type="text" id="btc-vote-note" placeholder="VD: Phiếu đại biểu / BTC bổ sung..."
-                  class="w-full px-3 py-2 sm:py-1.5 rounded-xl border border-rose-200 bg-white text-base sm:text-xs focus:outline-none" />
-              </div>
+              <button type="button" id="btn-btc-add-votes" onclick="submitBtcAddVotes()"
+                class="w-full lg:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed">
+                ➕ Thêm Bình Chọn
+              </button>
             </div>
-            <button type="button" id="btn-btc-add-votes" onclick="submitBtcAddVotes()"
-              class="w-full lg:w-auto px-4 py-2.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-extrabold shadow-sm whitespace-nowrap">
-              ➕ Thêm Bình Chọn
-            </button>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -1444,6 +1479,9 @@
       if (fnName === 'adminAddVotes') {
         const [pin, lop, deltaCount] = args;
         if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (getClientVoteStatus().open) {
+          return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp!' };
+        }
         const delta = Math.round(Number(deltaCount) || 0);
         const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
         const item = arts.find(a => a.lop === String(lop || '').trim().toUpperCase());
@@ -1451,6 +1489,23 @@
         item.votes = Math.max(0, (item.votes || 0) + delta);
         localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
         return { ok: true, lop: item.lop, delta, newVotes: item.votes, message: `Đã ${delta >= 0 ? 'thêm +' + delta : 'giảm ' + delta} phiếu cho lớp ${item.lop} (Hiện tại: ${item.votes} phiếu - Local).` };
+      }
+      if (fnName === 'resetExhibitionData') {
+        const [pin, mode] = args;
+        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (getClientVoteStatus().open) {
+          return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, hãy đóng cổng trước khi reset dữ liệu!' };
+        }
+        const cleanMode = String(mode || 'votes');
+        if (cleanMode === 'votes' || cleanMode === 'all') {
+          const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts') || '[]').map(a => ({ ...a, votes: 0 }));
+          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+          localStorage.removeItem('ttmx_voted_classes');
+        }
+        if (cleanMode === 'scores' || cleanMode === 'all') {
+          localStorage.removeItem('ttmx_demo_scores');
+        }
+        return { ok: true, mode: cleanMode, message: 'Đã reset dữ liệu thành công (Local)!' };
       }
       if (fnName === 'syncDrivePresentations') {
         return { ok: true, message: 'Chế độ Demo: Khi deploy lên Google Apps Script, nút này sẽ tự quét folder Drive thật!' };
@@ -2459,8 +2514,10 @@
           <td class="py-2.5 px-3 text-right font-bold text-blue-700">${r.bgkAvg}</td>
           <td class="py-2.5 px-3 text-right font-bold text-rose-600 whitespace-nowrap">
             <span>${r.votes}</span>
-            <button type="button" onclick="btcAdjustClassVotes('${escapeHtml(r.lop)}', 1)" title="Cộng nhanh +1 phiếu cho lớp ${escapeHtml(r.lop)}"
-              class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold">+1</button>
+            ${!getClientVoteStatus().open
+              ? `<button type="button" onclick="btcAdjustClassVotes('${escapeHtml(r.lop)}', 1)" title="Cộng nhanh +1 phiếu cho lớp ${escapeHtml(r.lop)}"
+                  class="ml-1.5 px-1.5 py-0.5 rounded bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-[10px] font-extrabold">+1</button>`
+              : ''}
           </td>
           <td class="py-2.5 px-3 text-right font-black text-emerald-800">${r.finalScore}</td>
           <td class="py-2.5 px-3 text-center">
@@ -2890,6 +2947,7 @@
         }
         STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, voteStartAt, voteEndAt };
         updateAdminPortalStatusUi();
+        renderAdminTable();
         showToast(res.message, 'success');
         await loadPublicData();
       } catch (err) {
@@ -2902,14 +2960,33 @@
 
     function updateAdminPortalStatusUi() {
       const el = document.getElementById('admin-portal-status-text');
-      if (!el) return;
       const st = getClientVoteStatus();
-      if (st.open) {
-        el.className = 'text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5';
-        el.textContent = '🟢 ' + (st.message || 'Cổng bình chọn ĐANG MỞ');
-      } else {
-        el.className = 'text-xs sm:text-sm font-extrabold text-rose-700 mt-0.5';
-        el.textContent = '🔴 ' + (st.message || 'Cổng bình chọn ĐANG ĐÓNG');
+      const isOpen = Boolean(st.open);
+      if (el) {
+        if (isOpen) {
+          el.className = 'text-xs sm:text-sm font-extrabold text-emerald-700 mt-0.5';
+          el.textContent = '🟢 ' + (st.message || 'Cổng bình chọn ĐANG MỞ');
+        } else {
+          el.className = 'text-xs sm:text-sm font-extrabold text-rose-700 mt-0.5';
+          el.textContent = '🔴 ' + (st.message || 'Cổng bình chọn ĐANG ĐÓNG');
+        }
+      }
+
+      // Khóa toàn bộ công cụ can thiệp phiếu / điểm / reset của BTC khi cổng bình chọn đang MỞ
+      const addLockBanner = document.getElementById('btc-add-votes-lock-banner');
+      if (addLockBanner) addLockBanner.classList.toggle('hidden', !isOpen);
+      const addControls = document.getElementById('btc-add-votes-controls');
+      if (addControls) {
+        addControls.querySelectorAll('input, select, button').forEach(node => { node.disabled = isOpen; });
+      }
+
+      const resetLockBadge = document.getElementById('btc-reset-lock-badge');
+      if (resetLockBadge) resetLockBadge.classList.toggle('hidden', !isOpen);
+      const resetLockBanner = document.getElementById('btc-reset-lock-banner');
+      if (resetLockBanner) resetLockBanner.classList.toggle('hidden', !isOpen);
+      const resetControls = document.getElementById('btc-reset-controls');
+      if (resetControls) {
+        resetControls.querySelectorAll('button').forEach(btn => { btn.disabled = isOpen; });
       }
     }
 
@@ -2960,6 +3037,7 @@
         }
         STATE.config = res.config || { ...STATE.config, voteOpen: Boolean(openNow), voteStartAt, voteEndAt };
         updateAdminPortalStatusUi();
+        renderAdminTable();
         await loadPublicData();
         showToast(openNow ? '🔓 Đã MỞ cổng bình chọn ngay!' : '🔒 Đã ĐÓNG cổng bình chọn ngay (dù chưa hết thời gian)!', openNow ? 'success' : 'info');
       } catch (err) {
@@ -2971,6 +3049,10 @@
 
     async function btcAdjustClassVotes(lop, deltaCount, note = '') {
       if (!STATE.adminPin || !lop) return;
+      if (getClientVoteStatus().open) {
+        showToast('KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp!', 'error');
+        return;
+      }
       const delta = Math.round(Number(deltaCount) || 0);
       if (!delta) {
         showToast('Vui lòng nhập số phiếu khác 0.', 'warning');
@@ -2984,35 +3066,57 @@
           await refreshAdminSummary();
           return;
         }
-        // Fallback nếu Apps Script chưa redeploy hàm adminAddVotes nhưng cổng đang mở & delta > 0
-        if (res && String(res.message || '').includes('Hành động không hợp lệ') && delta > 0) {
-          const st = getClientVoteStatus();
-          if (!st.open) {
-            showToast('Cổng bình chọn đang đóng nên cần mở cổng hoặc cập nhật Code.gs mới để cộng phiếu!', 'error');
-            return;
-          }
-          showToast(`Đang thêm ${delta} phiếu cho lớp ${lop}...`, 'info');
-          const baseTs = Date.now();
-          let okCnt = 0;
-          for (let k = 0; k < Math.min(delta, 50); k++) {
-            const tv = await callGas('toggleVote', {
-              lop,
-              vaiTro: 'Ban Tổ Chức (Bổ sung)',
-              hoTen: 'BTC',
-              donViSdt: note || 'BTC',
-              ghiChu: note || 'BTC bổ sung phiếu',
-              deviceToken: `btc_manual_${baseTs}_${k}`
-            });
-            if (tv && tv.ok) okCnt++;
-          }
-          showToast(`Đã thêm +${okCnt} phiếu cho lớp ${lop}!`, okCnt > 0 ? 'success' : 'error');
-          await loadPublicData();
-          await refreshAdminSummary();
+        if (res && String(res.message || '').includes('Hành động không hợp lệ')) {
+          showToast('Vui lòng dán & triển khai Code.gs mới nhất (đã copy sẵn) lên Apps Script để kích hoạt hàm này!', 'error');
           return;
         }
         showToast((res && res.message) || 'Không thể điều chỉnh phiếu.', 'error');
       } catch (err) {
         showToast('Lỗi thêm bình chọn: ' + err.message, 'error');
+      }
+    }
+
+    async function resetBtcData(mode) {
+      if (!STATE.adminPin) return;
+      if (getClientVoteStatus().open) {
+        showToast('KHÔNG ĐƯỢC PHÉP: Hãy bấm "🔒 Đóng Bình Chọn Ngay" trước khi reset dữ liệu!', 'error');
+        return;
+      }
+      const labels = {
+        votes: 'TOÀN BỘ LƯỢT BÌNH CHỌN KHÁN GIẢ (về 0)',
+        scores: 'TOÀN BỘ ĐIỂM CHẤM BAN GIÁM KHẢO (về 0)',
+        all: 'TOÀN BỘ LƯỢT BÌNH CHỌN + ĐIỂM CHẤM BGK (về 0)'
+      };
+      if (!confirm(`XÁC NHẬN RESET?\n\nBạn có chắc chắn muốn xóa sạch ${labels[mode] || 'dữ liệu'} không?\n(Danh sách 35 lớp, ảnh tác phẩm, bài thuyết minh và DS BGK vẫn được giữ nguyên. Hành động này không thể hoàn tác!)`)) {
+        return;
+      }
+      const btnMap = { votes: 'btn-reset-votes', scores: 'btn-reset-scores', all: 'btn-reset-all' };
+      const btn = document.getElementById(btnMap[mode]);
+      if (btn) btn.disabled = true;
+      try {
+        const res = await callGas('resetExhibitionData', STATE.adminPin, mode);
+        if (res && res.ok) {
+          if (mode === 'votes' || mode === 'all') {
+            localStorage.removeItem('ttmx_voted_classes');
+            updateQuotaBadge();
+          }
+          if ((mode === 'scores' || mode === 'all') && STATE.judgeAuth) {
+            STATE.judgeAuth.myScores = {};
+          }
+          showToast(res.message, 'success');
+          await loadPublicData();
+          await refreshAdminSummary();
+          return;
+        }
+        if (res && String(res.message || '').includes('Hành động không hợp lệ')) {
+          showToast('Vui lòng dán & triển khai Code.gs mới nhất (đã copy sẵn) lên Apps Script để bật tính năng Reset!', 'error');
+          return;
+        }
+        showToast((res && res.message) || 'Không thể reset dữ liệu.', 'error');
+      } catch (err) {
+        showToast('Lỗi reset dữ liệu: ' + err.message, 'error');
+      } finally {
+        updateAdminPortalStatusUi();
       }
     }
 
