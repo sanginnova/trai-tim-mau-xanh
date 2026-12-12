@@ -296,8 +296,8 @@
     <section id="view-ranking" class="hidden space-y-6 no-print">
       <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 class="text-xl font-extrabold text-emerald-950">🏆 Bảng Xếp Hạng Bình Chọn Trực Tuyến</h2>
-          <p class="text-xs text-slate-500 mt-0.5">Cập nhật theo thời gian thực từ các lượt quét mã QR tại Triển lãm Sảnh A1</p>
+          <h2 class="text-xl font-extrabold text-emerald-950">🏆 Bảng Xếp Hạng Bình Chọn Trực Tuyến (<span id="ranking-top-badge">Top 5</span>)</h2>
+          <p id="ranking-subtitle" class="text-xs text-slate-500 mt-0.5">Hiển thị Top 5 lớp dẫn đầu theo thời gian thực từ các lượt quét mã QR tại Triển lãm Sảnh A1</p>
         </div>
         <button onclick="loadPublicData()" class="px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-xs font-bold border border-emerald-200">
           🔄 Làm mới số liệu
@@ -402,6 +402,18 @@
                   </div>
                 </div>
               </div>
+              <div>
+                <label class="block text-xs font-extrabold text-emerald-950 mb-1">🏆 Số lớp hiện trên Bảng Xếp Hạng (1 – 35):</label>
+                <div class="flex flex-wrap items-center gap-2">
+                  <input type="number" id="cfg-ranking-top-n" min="1" max="35" value="5"
+                    class="w-20 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="document.getElementById('cfg-ranking-top-n').value=5" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">Top 5</button>
+                    <button type="button" onclick="document.getElementById('cfg-ranking-top-n').value=10" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">Top 10</button>
+                    <button type="button" onclick="document.getElementById('cfg-ranking-top-n').value=35" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">35</button>
+                  </div>
+                </div>
+              </div>
               <div class="flex flex-wrap items-center gap-4 text-xs font-bold text-slate-700">
                 <label class="inline-flex items-center gap-1.5 cursor-pointer">
                   <input type="checkbox" id="cfg-vote-open" checked class="w-4 h-4 accent-emerald-700" />
@@ -482,6 +494,52 @@
         <!-- QR Printable Area -->
         <div id="qr-print-section" class="hidden print-only-area">
           <div id="qr-print-grid" class="qr-print-grid grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+        </div>
+
+        <!-- BTC Judges Manager -->
+        <div id="admin-judges-section" class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden no-print">
+          <div class="p-4 border-b border-slate-100 flex flex-col lg:flex-row lg:items-center justify-between gap-3 bg-emerald-50/40">
+            <div>
+              <h3 class="font-extrabold text-sm text-emerald-950">⚖️ Cài Đặt Ban Giám Khảo (BGK)</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">Thêm, sửa, xóa thành viên BGK và cài đặt Mã PIN riêng cho từng giám khảo (đồng bộ trực tiếp vào Google Sheets <strong>DS_BGK</strong>)</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1">
+                <input type="password" id="batch-judge-pin-input" placeholder="PIN chung..."
+                  class="w-24 text-xs font-semibold text-slate-800 focus:outline-none" />
+                <button type="button" onclick="applyBatchJudgePin()"
+                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-emerald-900 text-[11px] font-bold whitespace-nowrap">
+                  Áp dụng tất cả
+                </button>
+              </div>
+              <button type="button" id="btn-toggle-judge-pins" onclick="toggleAdminJudgePinsVisibility()"
+                class="px-3 py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 text-xs font-bold whitespace-nowrap">
+                👁️ Hiện PIN
+              </button>
+              <button type="button" onclick="addJudgeRow()"
+                class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold whitespace-nowrap">
+                ➕ Thêm Giám khảo
+              </button>
+              <button type="button" id="btn-save-judges" onclick="saveAdminJudges()"
+                class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap">
+                💾 Lưu DS BGK
+              </button>
+            </div>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-emerald-900 text-white text-xs">
+                  <th class="py-2.5 px-3 w-12 text-center">STT</th>
+                  <th class="py-2.5 px-3">Họ và tên Giám khảo</th>
+                  <th class="py-2.5 px-3">Chức vụ / Vai trò</th>
+                  <th class="py-2.5 px-3 w-44">Mã PIN đăng nhập</th>
+                  <th class="py-2.5 px-3 w-20 text-center">Xóa</th>
+                </tr>
+              </thead>
+              <tbody id="admin-judges-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
         </div>
 
         <!-- Secretary Master Table -->
@@ -800,7 +858,7 @@
     const STATE = {
       artworks: [],
       judges: [],
-      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 3, weightBgk: 0.7, weightVote: 0.3 },
+      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 3, rankingTopN: 5, weightBgk: 0.7, weightVote: 0.3 },
       driveFolderUrl: 'https://drive.google.com/drive/folders/1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6',
       currentFilter: 'ALL',
       activeTab: 'gallery',
@@ -810,6 +868,8 @@
       judgeSelectedLop: null,
       adminPin: null,
       adminRows: [],
+      adminJudges: [],
+      showAdminJudgePins: false,
       qrModeVisible: false,
       votingLops: new Set()
     };
@@ -959,6 +1019,21 @@
       return Promise.resolve(localMockBackend(fnName, ...args));
     }
 
+    function getMockJudges_() {
+      const defPin = atob('MjAyNg==');
+      const defaults = [
+        { name: 'Nguyễn Thị Cẩm Vân', role: 'Bí thư Đoàn trường', pin: defPin },
+        { name: 'Dương Thị Thoa', role: 'Giám đốc Trung tâm GD và ĐT VH', pin: defPin },
+        { name: 'Hoàng Vũ Vân Hoa', role: 'Bí thư LCĐ', pin: defPin }
+      ];
+      try {
+        const raw = JSON.parse(localStorage.getItem('ttmx_demo_judges') || 'null');
+        if (Array.isArray(raw) && raw.length > 0) return raw;
+      } catch (e) {}
+      localStorage.setItem('ttmx_demo_judges', JSON.stringify(defaults));
+      return defaults;
+    }
+
     function localMockBackend(fnName, ...args) {
       if (fnName === 'getPublicDashboardData') {
         const savedArts = JSON.parse(localStorage.getItem('ttmx_demo_arts') || 'null') || LOCAL_FALLBACK_ARTWORKS.map(x => ({
@@ -968,15 +1043,12 @@
           linkThuyetMinh: STATE.driveFolderUrl
         }));
         localStorage.setItem('ttmx_demo_arts', JSON.stringify(savedArts));
+        const mockJudges = getMockJudges_().map(j => ({ name: j.name, role: j.role }));
         return {
           ok: true,
           config: STATE.config,
           artworks: savedArts,
-          judges: [
-            { name: 'Hoàng Vũ Vân Hoa', role: 'Trưởng BTC' },
-            { name: 'Dương Thị Thoa', role: 'Phó Trưởng Khoa / BGK' },
-            { name: 'Giám khảo 3', role: 'Thành viên BGK' }
-          ],
+          judges: mockJudges,
           driveFolderUrl: STATE.driveFolderUrl
         };
       }
@@ -1022,9 +1094,13 @@
       }
       if (fnName === 'authenticateJudge') {
         const [name, pin] = args;
-        if (!pin) return { ok: false, message: 'Sai mã PIN giám khảo. Vui lòng kiểm tra lại với Tổ Thư ký.' };
+        const judges = getMockJudges_();
+        const found = judges.find(j => j.name === name);
+        if (!found || String(pin || '').trim() !== String(found.pin || '')) {
+          return { ok: false, message: 'Sai mã PIN giám khảo. Vui lòng kiểm tra lại với Tổ Thư ký.' };
+        }
         const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
-        return { ok: true, judgeName: name, role: 'BGK', myScores: allScores[name] || {} };
+        return { ok: true, judgeName: found.name, role: found.role || 'BGK', myScores: allScores[found.name] || {} };
       }
       if (fnName === 'submitJudgeScore') {
         const p = args[0];
@@ -1048,7 +1124,24 @@
           const finalScore = Math.round((bgkAvg * 0.7 + voteScaled * 0.3) * 100) / 100;
           return { ...a, judgeCount: cnt, bgkAvg, finalScore };
         });
-        return { ok: true, rows };
+        return { ok: true, rows, judges: getMockJudges_() };
+      }
+      if (fnName === 'saveJudgesList') {
+        const [pin, judgesList] = args;
+        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (!Array.isArray(judgesList) || judgesList.length === 0) {
+          return { ok: false, message: 'Danh sách Ban Giám Khảo phải có ít nhất 1 thành viên.' };
+        }
+        const clean = judgesList.map(j => ({
+          name: String(j.name || '').trim(),
+          role: String(j.role || 'Thành viên BGK').trim(),
+          pin: String(j.pin || '').trim()
+        })).filter(j => j.name && j.pin);
+        if (clean.length !== judgesList.length) {
+          return { ok: false, message: 'Vui lòng nhập đầy đủ Họ tên và Mã PIN cho tất cả Giám khảo.' };
+        }
+        localStorage.setItem('ttmx_demo_judges', JSON.stringify(clean));
+        return { ok: true, judges: clean, message: `Đã lưu ${clean.length} thành viên Ban Giám Khảo (Local)!` };
       }
       if (fnName === 'syncDrivePresentations') {
         return { ok: true, message: 'Chế độ Demo: Khi deploy lên Google Apps Script, nút này sẽ tự quét folder Drive thật!' };
@@ -1084,6 +1177,7 @@
           return { ok: false, message: 'Ngày giờ đóng cổng phải sau ngày giờ mở cổng bình chọn!' };
         }
         STATE.config.maxVotesPerUser = Math.min(35, Math.max(1, Math.round(Number(s.maxVotesPerUser) || 3)));
+        STATE.config.rankingTopN = Math.min(35, Math.max(1, Math.round(Number(s.rankingTopN) || 5)));
         STATE.config.voteOpen = Boolean(s.voteOpen);
         STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
         STATE.config.voteStartAt = s.voteStartAt || '';
@@ -1529,6 +1623,18 @@
     // ==================== RANKING TAB ====================
     function renderRanking() {
       const sorted = [...STATE.artworks].sort((a, b) => (b.votes || 0) - (a.votes || 0));
+      const topN = Math.min(35, Math.max(1, Math.round(Number(STATE.config.rankingTopN) || 5)));
+      const displayed = sorted.slice(0, topN);
+
+      const badgeEl = document.getElementById('ranking-top-badge');
+      if (badgeEl) badgeEl.textContent = topN >= 35 ? `Tất cả ${sorted.length} lớp` : `Top ${topN}`;
+      const subEl = document.getElementById('ranking-subtitle');
+      if (subEl) {
+        subEl.textContent = topN >= 35
+          ? 'Cập nhật theo thời gian thực từ các lượt quét mã QR tại Triển lãm Sảnh A1'
+          : `Hiển thị Top ${topN} lớp dẫn đầu theo thời gian thực từ các lượt quét mã QR tại Triển lãm Sảnh A1`;
+      }
+
       const podium = document.getElementById('podium-grid');
       const medals = [
         { label: '🥇 HẠNG 1 BÌNH CHỌN', bg: 'gold-gradient text-white' },
@@ -1542,7 +1648,7 @@
         return;
       }
 
-      podium.innerHTML = sorted.slice(0, 3).map((a, idx) => `
+      podium.innerHTML = displayed.slice(0, Math.min(3, topN)).map((a, idx) => `
         <div class="${medals[idx].bg} rounded-2xl p-5 shadow-md flex flex-col justify-between gap-2">
           <div class="text-xs font-extrabold tracking-wide opacity-90">${medals[idx].label}</div>
           <div>
@@ -1554,7 +1660,7 @@
       `).join('');
 
       const votedList = getLocalVotedClasses();
-      document.getElementById('ranking-tbody').innerHTML = sorted.map((a, idx) => {
+      document.getElementById('ranking-tbody').innerHTML = displayed.map((a, idx) => {
         const isVoted = votedList.includes(a.lop);
         return `
         <tr class="hover:bg-emerald-50/50">
@@ -1588,6 +1694,9 @@
         }
         STATE.adminPin = pin;
         STATE.adminRows = res.rows || [];
+        STATE.adminJudges = Array.isArray(res.judges) && res.judges.length
+          ? res.judges.map(j => ({ name: j.name || '', role: j.role || '', pin: j.pin || '' }))
+          : (STATE.judges || []).map(j => ({ name: j.name || '', role: j.role || '', pin: '' }));
         document.getElementById('admin-login-panel').classList.add('hidden');
         document.getElementById('admin-workspace').classList.remove('hidden');
         document.getElementById('qr-base-url').value = window.location.href.split('?')[0];
@@ -1595,6 +1704,8 @@
         if (apiInput) apiInput.value = getGasApiUrl();
         const cfgMaxEl = document.getElementById('cfg-max-votes');
         if (cfgMaxEl) cfgMaxEl.value = STATE.config.maxVotesPerUser || 3;
+        const cfgTopEl = document.getElementById('cfg-ranking-top-n');
+        if (cfgTopEl) cfgTopEl.value = STATE.config.rankingTopN || 5;
         const cfgOpenEl = document.getElementById('cfg-vote-open');
         if (cfgOpenEl) cfgOpenEl.checked = STATE.config.voteOpen !== false;
         const cfgShowEl = document.getElementById('cfg-show-live-votes');
@@ -1603,6 +1714,7 @@
         if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
         const cfgEndEl = document.getElementById('cfg-vote-end');
         if (cfgEndEl) cfgEndEl.value = STATE.config.voteEndAt || '';
+        renderAdminJudges();
         renderAdminTable();
         showToast('Đã mở khu vực Quản trị BTC!', 'success');
       } catch (err) {
@@ -1615,7 +1727,130 @@
       const res = await callGas('getAdminSummary', STATE.adminPin);
       if (res.ok) {
         STATE.adminRows = res.rows || [];
+        if (Array.isArray(res.judges)) {
+          STATE.adminJudges = res.judges.map(j => ({ name: j.name || '', role: j.role || '', pin: j.pin || '' }));
+          renderAdminJudges();
+        }
         renderAdminTable();
+      }
+    }
+
+    // ==================== BTC: CÀI ĐẶT BAN GIÁM KHẢO ====================
+    function renderAdminJudges() {
+      const tbody = document.getElementById('admin-judges-tbody');
+      if (!tbody) return;
+      const inputType = STATE.showAdminJudgePins ? 'text' : 'password';
+      const btnToggle = document.getElementById('btn-toggle-judge-pins');
+      if (btnToggle) btnToggle.textContent = STATE.showAdminJudgePins ? '🙈 Ẩn PIN' : '👁️ Hiện PIN';
+
+      if (!STATE.adminJudges.length) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">Chưa có Giám khảo nào. Nhấn <strong>➕ Thêm Giám khảo</strong> để thêm mới.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = STATE.adminJudges.map((j, idx) => `
+        <tr class="hover:bg-emerald-50/40">
+          <td class="py-2 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
+          <td class="py-2 px-3">
+            <input type="text" value="${escapeHtml(j.name)}" placeholder="Họ và tên Giám khảo..."
+              onchange="updateAdminJudgeField(${idx}, 'name', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none font-bold text-slate-800" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="text" value="${escapeHtml(j.role)}" placeholder="Chức vụ / Đơn vị..."
+              onchange="updateAdminJudgeField(${idx}, 'role', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none text-slate-700" />
+          </td>
+          <td class="py-2 px-3">
+            <input type="${inputType}" value="${escapeHtml(j.pin)}" placeholder="Nhập mã PIN..."
+              onchange="updateAdminJudgeField(${idx}, 'pin', this.value)"
+              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none font-mono font-bold text-emerald-900" />
+          </td>
+          <td class="py-2 px-3 text-center">
+            <button type="button" onclick="removeJudgeRow(${idx})" title="Xóa Giám khảo này"
+              class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">✕</button>
+          </td>
+        </tr>
+      `).join('');
+    }
+
+    function updateAdminJudgeField(idx, field, val) {
+      if (!STATE.adminJudges[idx]) return;
+      STATE.adminJudges[idx][field] = String(val || '').trim();
+    }
+
+    function addJudgeRow() {
+      const existingPin = (STATE.adminJudges.find(j => j.pin) || {}).pin || '';
+      STATE.adminJudges.push({ name: '', role: 'Thành viên BGK', pin: existingPin });
+      renderAdminJudges();
+    }
+
+    function removeJudgeRow(idx) {
+      if (STATE.adminJudges.length <= 1) {
+        showToast('Phải giữ lại ít nhất 1 Giám khảo trong danh sách.', 'warning');
+        return;
+      }
+      STATE.adminJudges.splice(idx, 1);
+      renderAdminJudges();
+    }
+
+    function toggleAdminJudgePinsVisibility() {
+      STATE.showAdminJudgePins = !STATE.showAdminJudgePins;
+      renderAdminJudges();
+    }
+
+    function applyBatchJudgePin() {
+      const el = document.getElementById('batch-judge-pin-input');
+      const newPin = (el ? el.value : '').trim();
+      if (!newPin) {
+        showToast('Vui lòng nhập Mã PIN chung muốn áp dụng.', 'warning');
+        return;
+      }
+      STATE.adminJudges = STATE.adminJudges.map(j => ({ ...j, pin: newPin }));
+      renderAdminJudges();
+      showToast('Đã điền PIN chung cho tất cả Giám khảo. Nhấn "💾 Lưu DS BGK" để lưu vào Google Sheets.', 'info');
+    }
+
+    async function saveAdminJudges() {
+      if (!STATE.adminPin) return;
+      const clean = STATE.adminJudges.map(j => ({
+        name: String(j.name || '').trim(),
+        role: String(j.role || 'Thành viên BGK').trim(),
+        pin: String(j.pin || '').trim()
+      }));
+      if (!clean.length) {
+        showToast('Danh sách Ban Giám Khảo đang trống.', 'error');
+        return;
+      }
+      for (let i = 0; i < clean.length; i++) {
+        if (!clean[i].name || !clean[i].pin) {
+          showToast(`Vui lòng nhập đầy đủ Họ tên và Mã PIN cho Giám khảo dòng ${i + 1}.`, 'error');
+          return;
+        }
+      }
+
+      const btn = document.getElementById('btn-save-judges');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Đang lưu BGK...';
+      }
+      try {
+        const res = await callGas('saveJudgesList', STATE.adminPin, clean);
+        if (!res.ok) {
+          showToast(res.message || 'Lỗi lưu danh sách BGK.', 'error');
+          return;
+        }
+        STATE.adminJudges = res.judges || clean;
+        renderAdminJudges();
+        showToast(res.message || 'Đã lưu danh sách Ban Giám Khảo!', 'success');
+        await loadPublicData();
+      } catch (err) {
+        showToast('Lỗi lưu danh sách BGK: ' + err.message, 'error');
+      } finally {
+        if (btn) {
+          btn.disabled = false;
+          btn.textContent = '💾 Lưu DS BGK';
+        }
       }
     }
 
@@ -2005,6 +2240,7 @@
     async function saveBtcSettings() {
       if (!STATE.adminPin) return;
       const maxVotes = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-max-votes').value) || 3)));
+      const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-ranking-top-n').value) || 5)));
       const voteOpen = document.getElementById('cfg-vote-open').checked;
       const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
       const voteStartAt = (document.getElementById('cfg-vote-start').value || '').trim();
@@ -2023,6 +2259,7 @@
       try {
         const res = await callGas('updateBtcSettings', STATE.adminPin, {
           maxVotesPerUser: maxVotes,
+          rankingTopN: rankingTopN,
           voteOpen: voteOpen,
           showLiveVotes: showLiveVotes,
           voteStartAt: voteStartAt,
@@ -2032,7 +2269,7 @@
           showToast(res.message || 'Lỗi lưu cấu hình.', 'error');
           return;
         }
-        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, voteOpen, showLiveVotes, voteStartAt, voteEndAt };
+        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, voteStartAt, voteEndAt };
         showToast(res.message, 'success');
         await loadPublicData();
       } catch (err) {

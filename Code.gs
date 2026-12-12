@@ -106,7 +106,8 @@ function doPost(e) {
       updateArtworkMeta: updateArtworkMeta,
       uploadArtworkImage: uploadArtworkImage,
       updateBtcSettings: updateBtcSettings,
-      getFullExportData: getFullExportData
+      getFullExportData: getFullExportData,
+      saveJudgesList: saveJudgesList
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -146,6 +147,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
     cfgSheet.appendRow(['VOTE_START_AT', '', 'Ngày giờ mở cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
+    cfgSheet.appendRow(['RANKING_TOP_N', 5, 'Số lớp hiển thị trên Bảng xếp hạng công khai']);
     styleHeader_(cfgSheet, 3);
   }
 
@@ -154,11 +156,10 @@ function ensureInitialized_() {
   if (!judgeSheet) {
     judgeSheet = ss.insertSheet(SHEET_NAMES.JUDGES);
     judgeSheet.appendRow(['STT', 'Ho_Ten_BGK', 'Chuc_Vu', 'Ma_PIN']);
-    judgeSheet.appendRow([1, 'Hoàng Vũ Vân Hoa', 'Trưởng BTC', '1111']);
-    judgeSheet.appendRow([2, 'Dương Thị Thoa', 'Phó Trưởng Khoa / BGK', '2222']);
-    judgeSheet.appendRow([3, 'Giám khảo 3', 'Thành viên BGK', '3333']);
-    judgeSheet.appendRow([4, 'Giám khảo 4', 'Thành viên BGK', '4444']);
-    judgeSheet.appendRow([5, 'Giám khảo 5', 'Thành viên BGK', '5555']);
+    judgeSheet.appendRow([1, 'Nguyễn Thị Cẩm Vân', 'Bí thư Đoàn trường', '2026']);
+    judgeSheet.appendRow([2, 'Dương Thị Thoa', 'Giám đốc Trung tâm GD và ĐT VH', '2026']);
+    judgeSheet.appendRow([3, 'Hoàng Vũ Vân Hoa', 'Bí thư LCĐ', '2026']);
+    judgeSheet.getRange(2, 4, 3, 1).setNumberFormat('@');
     styleHeader_(judgeSheet, 4);
   }
 
@@ -285,7 +286,8 @@ function getConfig_() {
     weightVote: Number(cfg.WEIGHT_VOTE) || 0.3,
     adminPin: String(cfg.ADMIN_PIN || '686868').trim(),
     voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
-    voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT)
+    voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT),
+    rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5)))
   };
   const st = computeVoteStatus_(result);
   result.effectiveVoteOpen = st.effectiveVoteOpen;
@@ -357,6 +359,7 @@ function getPublicDashboardData(deviceToken) {
       voteEndAt: cfg.voteEndAt,
       showLiveVotes: cfg.showLiveVotes,
       maxVotesPerUser: cfg.maxVotesPerUser,
+      rankingTopN: cfg.rankingTopN,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -673,7 +676,19 @@ function getAdminSummary(adminPin) {
     });
   }
 
-  return { ok: true, rows: rows };
+  const judgeRows = ss.getSheetByName(SHEET_NAMES.JUDGES).getDataRange().getValues();
+  const judges = [];
+  for (let i = 1; i < judgeRows.length; i++) {
+    if (judgeRows[i][1]) {
+      judges.push({
+        name: String(judgeRows[i][1]).trim(),
+        role: String(judgeRows[i][2] || '').trim(),
+        pin: String(judgeRows[i][3] || '').trim()
+      });
+    }
+  }
+
+  return { ok: true, rows: rows, judges: judges };
 }
 
 /**
@@ -839,6 +854,7 @@ function updateBtcSettings(adminPin, settings) {
   }
 
   const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 3)));
+  const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(settings.rankingTopN) || 5)));
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const voteStartAt = formatDateTimeLocal_(settings.voteStartAt || '');
@@ -852,6 +868,7 @@ function updateBtcSettings(adminPin, settings) {
 
   const updates = {
     MAX_VOTES_PER_USER: maxVotes,
+    RANKING_TOP_N: rankingTopN,
     VOTE_OPEN: voteOpenStr,
     SHOW_LIVE_VOTES: showLiveStr,
     VOTE_START_AT: voteStartAt,
@@ -893,6 +910,7 @@ function updateBtcSettings(adminPin, settings) {
       voteEndAt: newCfg.voteEndAt,
       showLiveVotes: newCfg.showLiveVotes,
       maxVotesPerUser: newCfg.maxVotesPerUser,
+      rankingTopN: newCfg.rankingTopN,
       weightBgk: newCfg.weightBgk,
       weightVote: newCfg.weightVote
     },
@@ -957,6 +975,7 @@ function getFullExportData(adminPin) {
     ok: true,
     config: {
       maxVotesPerUser: cfg.maxVotesPerUser,
+      rankingTopN: cfg.rankingTopN,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -967,26 +986,93 @@ function getFullExportData(adminPin) {
 }
 
 /**
- * Chạy 1 lần trong Apps Script Editor để đặt lại mã PIN BTC mặc định thành 686868 trên Google Sheets
+ * Lưu danh sách Ban Giám Khảo & Mã PIN từ Bảng Điều Khiển BTC vào sheet DS_BGK
  */
-function resetAdminPinDefault() {
+function saveJudgesList(adminPin, judgesList) {
+  ensureInitialized_();
+  const cfg = getConfig_();
+  if (String(adminPin).trim() !== cfg.adminPin) {
+    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+  }
+
+  if (!Array.isArray(judgesList) || judgesList.length === 0) {
+    return { ok: false, message: 'Danh sách Ban Giám Khảo phải có ít nhất 1 thành viên.' };
+  }
+
+  const cleanList = [];
+  for (let i = 0; i < judgesList.length; i++) {
+    const j = judgesList[i] || {};
+    const name = String(j.name || '').trim();
+    const role = String(j.role || 'Thành viên BGK').trim();
+    const pin = String(j.pin || '').trim();
+    if (!name || !pin) {
+      return { ok: false, message: 'Vui lòng nhập đầy đủ Họ tên và Mã PIN cho tất cả Giám khảo (dòng ' + (i + 1) + ').' };
+    }
+    cleanList.push({ name: name, role: role, pin: pin });
+  }
+
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const judgeSheet = ss.getSheetByName(SHEET_NAMES.JUDGES);
+  if (judgeSheet.getLastRow() > 1) {
+    judgeSheet.deleteRows(2, judgeSheet.getLastRow() - 1);
+  }
+
+  const rows = cleanList.map((j, idx) => [idx + 1, j.name, j.role, j.pin]);
+  const range = judgeSheet.getRange(2, 1, rows.length, 4);
+  judgeSheet.getRange(2, 4, rows.length, 1).setNumberFormat('@');
+  range.setValues(rows);
+
+  return {
+    ok: true,
+    judges: cleanList,
+    message: 'Đã lưu ' + cleanList.length + ' thành viên Ban Giám Khảo vào Google Sheets!'
+  };
+}
+
+/**
+ * Chạy 1 lần trong Apps Script Editor để đặt lại mã PIN BTC (686868), Top 5 BXH và 3 BGK chính thức (PIN 2026)
+ */
+function setupOfficialConfig2026() {
   ensureInitialized_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
   const rows = cfgSheet.getDataRange().getValues();
-  let updated = false;
-  for (let i = 1; i < rows.length; i++) {
-    if (String(rows[i][0]).trim() === 'ADMIN_PIN') {
-      const cell = cfgSheet.getRange(i + 1, 2);
-      cell.setNumberFormat('@');
-      cell.setValue('686868');
-      updated = true;
-      break;
+  const targets = {
+    ADMIN_PIN: '686868',
+    RANKING_TOP_N: 5
+  };
+  Object.keys(targets).forEach(key => {
+    let found = false;
+    for (let i = 1; i < rows.length; i++) {
+      if (String(rows[i][0]).trim() === key) {
+        const cell = cfgSheet.getRange(i + 1, 2);
+        if (key === 'ADMIN_PIN') cell.setNumberFormat('@');
+        cell.setValue(targets[key]);
+        found = true;
+        break;
+      }
     }
+    if (!found) {
+      cfgSheet.appendRow([key, targets[key], 'Cấu hình BTC']);
+      if (key === 'ADMIN_PIN') cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
+    }
+  });
+
+  const judgeSheet = ss.getSheetByName(SHEET_NAMES.JUDGES);
+  if (judgeSheet.getLastRow() > 1) {
+    judgeSheet.deleteRows(2, judgeSheet.getLastRow() - 1);
   }
-  if (!updated) {
-    cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
-    cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
-  }
-  return { ok: true, message: 'Đã cập nhật mã PIN BTC mặc định trong sheet Cau_Hinh.' };
+  const officialJudges = [
+    [1, 'Nguyễn Thị Cẩm Vân', 'Bí thư Đoàn trường', '2026'],
+    [2, 'Dương Thị Thoa', 'Giám đốc Trung tâm GD và ĐT VH', '2026'],
+    [3, 'Hoàng Vũ Vân Hoa', 'Bí thư LCĐ', '2026']
+  ];
+  judgeSheet.getRange(2, 4, officialJudges.length, 1).setNumberFormat('@');
+  judgeSheet.getRange(2, 1, officialJudges.length, 4).setValues(officialJudges);
+
+  return { ok: true, message: 'Đã cập nhật PIN BTC 686868, Top 5 BXH và 3 BGK chính thức (PIN 2026).' };
+}
+
+function resetAdminPinDefault() {
+  return setupOfficialConfig2026();
 }
