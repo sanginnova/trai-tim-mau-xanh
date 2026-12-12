@@ -160,6 +160,18 @@
 
   <!-- MAIN CONTENT -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
+    <!-- Banner thông báo khi đang chạy Chế độ Test -->
+    <div id="test-mode-banner" class="hidden mb-4 rounded-2xl bg-amber-50 border-2 border-amber-400 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 shadow-sm no-print">
+      <div class="text-xs sm:text-sm text-amber-950 font-bold leading-snug">
+        🧪 <strong>ĐANG CHẠY CHẾ ĐỘ TEST (THỬ NGHIỆM)</strong> — Mọi lượt bình chọn và điểm chấm BGK đang chạy thử tách biệt (bắt đầu từ 0), <strong>KHÔNG</strong> ghi vào dữ liệu Chính thức trên Google Sheets!
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" onclick="restartTestSandbox()"
+          class="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-extrabold whitespace-nowrap">
+          🧪 Test lại từ 0
+        </button>
+      </div>
+    </div>
 
     <!-- ==================== TAB 1: TRIỂN LÃM & BÌNH CHỌN ==================== -->
     <section id="view-gallery" class="space-y-4 no-print">
@@ -413,6 +425,33 @@
 
       <!-- Admin Content -->
       <div id="admin-workspace" class="hidden space-y-6">
+        <!-- Chế độ Hệ thống: Test vs Chính thức -->
+        <div id="btc-mode-section" class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border-2 border-emerald-200 space-y-3 no-print">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-base sm:text-lg font-extrabold text-emerald-950">🎛️ Chế Độ Bình Chọn & Chấm Điểm</h2>
+                <span id="btc-mode-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold">✅ CHÍNH THỨC</span>
+              </div>
+              <p id="btc-mode-desc" class="text-xs text-slate-600 mt-1">Đang ghi & đọc dữ liệu thật trực tiếp trên Google Sheets. Chuyển sang <strong>Chế độ Test</strong> nếu muốn kiểm tra thử từ 0 mà không ảnh hưởng dữ liệu thật.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="btn-mode-test" onclick="switchAppMode('TEST')"
+                class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-extrabold transition">
+                🧪 Bật Chế Độ TEST (Từ 0)
+              </button>
+              <button type="button" id="btn-mode-official" onclick="switchAppMode('OFFICIAL')"
+                class="px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-extrabold shadow-sm transition">
+                ✅ Chế Độ CHÍNH THỨC
+              </button>
+              <button type="button" id="btn-copy-test-link" onclick="copyTestModeUrl()"
+                class="hidden px-3 py-2.5 sm:py-2 rounded-xl bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 text-xs font-bold">
+                🔗 Copy Link Test
+              </button>
+            </div>
+          </div>
+        </div>
+
         <!-- Quick Actions Toolbar -->
         <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 space-y-4 no-print">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
@@ -545,36 +584,6 @@
                   </button>
                 </div>
               </div>
-            </div>
-          </div>
-
-          <!-- Reset dữ liệu & Bảo toàn công bằng -->
-          <div id="btc-reset-section" class="pt-3 border-t border-slate-100 rounded-xl bg-amber-50/50 border border-amber-200/80 p-3.5 space-y-2.5">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-              <div>
-                <h4 class="text-xs font-extrabold text-amber-950">🔄 Reset Dữ Liệu Bình Chọn / Điểm Chấm</h4>
-                <p class="text-[11px] text-slate-600 mt-0.5">Dùng để xóa dữ liệu chạy thử trước khi mở cổng chính thức. <strong>Quy tắc minh bạch:</strong> Khi cổng bình chọn đang MỞ, BTC không thể thêm/sửa phiếu hay reset dữ liệu.</p>
-              </div>
-              <span id="btc-reset-lock-badge" class="hidden shrink-0 px-2.5 py-1 rounded-full bg-rose-100 text-rose-800 border border-rose-200 text-[11px] font-extrabold">
-                🔒 Đang khóa (Cổng đang mở)
-              </span>
-            </div>
-            <div id="btc-reset-lock-banner" class="hidden rounded-xl bg-rose-50 border border-rose-200 px-3 py-2 text-xs font-bold text-rose-800">
-              🔒 Khóa bảo toàn minh bạch: Cổng bình chọn đang mở — BTC không được can thiệp sửa điểm hoặc reset dữ liệu. Hãy bấm <strong>"🔒 Đóng Bình Chọn Ngay"</strong> nếu cần tạm đóng!
-            </div>
-            <div id="btc-reset-controls" class="flex flex-wrap gap-2">
-              <button type="button" id="btn-reset-votes" onclick="resetBtcData('votes')"
-                class="px-3.5 py-2 rounded-xl bg-white hover:bg-rose-50 text-rose-700 border border-rose-200 text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed">
-                🧹 Reset Lượt Bình Chọn (Về 0)
-              </button>
-              <button type="button" id="btn-reset-scores" onclick="resetBtcData('scores')"
-                class="px-3.5 py-2 rounded-xl bg-white hover:bg-amber-100 text-amber-900 border border-amber-300 text-xs font-bold shadow-xs disabled:opacity-45 disabled:cursor-not-allowed">
-                🧹 Reset Điểm Chấm BGK (Về 0)
-              </button>
-              <button type="button" id="btn-reset-all" onclick="resetBtcData('all')"
-                class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm disabled:opacity-45 disabled:cursor-not-allowed">
-                ⚠️ Reset Toàn Bộ Phiếu & Điểm BGK
-              </button>
             </div>
           </div>
 
@@ -1170,7 +1179,9 @@
     const STATE = {
       artworks: [],
       judges: [],
-      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 5, rankingTopN: 5, weightBgk: 0.7, weightVote: 0.3 },
+      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 5, rankingTopN: 5, appMode: 'OFFICIAL', weightBgk: 0.7, weightVote: 0.3 },
+      appMode: 'OFFICIAL',
+      officialTemplate: null,
       driveFolderUrl: 'https://drive.google.com/drive/folders/1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6',
       currentFilter: 'ALL',
       activeTab: 'gallery',
@@ -1202,7 +1213,8 @@
 
     function getLocalVotedClasses() {
       try {
-        const raw = JSON.parse(localStorage.getItem('ttmx_voted_classes') || '[]');
+        const key = STATE.appMode === 'TEST' ? 'ttmx_test_voted_classes' : 'ttmx_voted_classes';
+        const raw = JSON.parse(localStorage.getItem(key) || '[]');
         return Array.isArray(raw) ? [...new Set(raw)] : [];
       } catch (e) {
         return [];
@@ -1211,7 +1223,8 @@
 
     function setLocalVotedClasses(list) {
       const clean = Array.isArray(list) ? [...new Set(list)] : [];
-      localStorage.setItem('ttmx_voted_classes', JSON.stringify(clean));
+      const key = STATE.appMode === 'TEST' ? 'ttmx_test_voted_classes' : 'ttmx_voted_classes';
+      localStorage.setItem(key, JSON.stringify(clean));
       updateQuotaBadge();
     }
 
@@ -1323,7 +1336,47 @@
       window._toastTimer = setTimeout(() => el.classList.add('hidden'), 3800);
     }
 
-    function callGas(fnName, ...args) {
+    function getMockStorePrefix_() {
+      return STATE.appMode === 'TEST' ? 'ttmx_test_' : 'ttmx_demo_';
+    }
+
+    function initTestSandboxFromTemplate_(resetAll) {
+      const tpl = STATE.officialTemplate;
+      const baseArts = (tpl && Array.isArray(tpl.artworks) && tpl.artworks.length) ? tpl.artworks : LOCAL_FALLBACK_ARTWORKS;
+      const mappedArts = baseArts.map(x => {
+        const op = OFFICIAL_PRESENTATIONS_2026[x.lop] || {};
+        return {
+          ...x,
+          votes: 0,
+          tomtat: x.tomtat || op.text || '',
+          linkAnh: x.linkAnh || '',
+          linkThuyetMinh: (x.linkThuyetMinh && !x.linkThuyetMinh.includes('/folders/')) ? x.linkThuyetMinh : (op.link || '')
+        };
+      });
+      if (resetAll || !localStorage.getItem('ttmx_test_arts')) {
+        localStorage.setItem('ttmx_test_arts', JSON.stringify(mappedArts));
+      } else {
+        // Keep test vote counts while refreshing artwork photos/titles/thuyet minh
+        const cur = JSON.parse(localStorage.getItem('ttmx_test_arts') || '[]');
+        const voteMap = {};
+        cur.forEach(a => { voteMap[a.lop] = a.votes || 0; });
+        localStorage.setItem('ttmx_test_arts', JSON.stringify(mappedArts.map(a => ({ ...a, votes: voteMap[a.lop] || 0 }))));
+      }
+      if (resetAll) {
+        localStorage.removeItem('ttmx_test_scores');
+        localStorage.removeItem('ttmx_test_voted_classes');
+      }
+      if (tpl && Array.isArray(tpl.judges) && tpl.judges.length) {
+        const defPin = atob('MjAyNg==');
+        const existingJ = JSON.parse(localStorage.getItem('ttmx_test_judges') || '[]');
+        const pinMap = {};
+        existingJ.forEach(j => { if (j.name && j.pin) pinMap[j.name] = j.pin; });
+        const syncedJ = tpl.judges.map(j => ({ name: j.name, role: j.role || 'BGK', pin: pinMap[j.name] || defPin }));
+        localStorage.setItem('ttmx_test_judges', JSON.stringify(syncedJ));
+      }
+    }
+
+    function callGasRemote(fnName, ...args) {
       if (IS_GAS) {
         return new Promise((resolve, reject) => {
           google.script.run
@@ -1349,7 +1402,15 @@
       return Promise.resolve(localMockBackend(fnName, ...args));
     }
 
+    function callGas(fnName, ...args) {
+      if (STATE.appMode === 'TEST') {
+        return Promise.resolve(localMockBackend(fnName, ...args));
+      }
+      return callGasRemote(fnName, ...args);
+    }
+
     function getMockJudges_() {
+      const pfx = getMockStorePrefix_();
       const defPin = atob('MjAyNg==');
       const defaults = [
         { name: 'Nguyễn Thị Cẩm Vân', role: 'Bí thư Đoàn trường', pin: defPin },
@@ -1357,16 +1418,18 @@
         { name: 'Hoàng Vũ Vân Hoa', role: 'Bí thư LCĐ', pin: defPin }
       ];
       try {
-        const raw = JSON.parse(localStorage.getItem('ttmx_demo_judges') || 'null');
+        const raw = JSON.parse(localStorage.getItem(pfx + 'judges') || 'null');
         if (Array.isArray(raw) && raw.length > 0) return raw;
       } catch (e) {}
-      localStorage.setItem('ttmx_demo_judges', JSON.stringify(defaults));
+      localStorage.setItem(pfx + 'judges', JSON.stringify(defaults));
       return defaults;
     }
 
     function localMockBackend(fnName, ...args) {
+      const pfx = getMockStorePrefix_();
       if (fnName === 'getPublicDashboardData') {
-        const savedArts = (JSON.parse(localStorage.getItem('ttmx_demo_arts') || 'null') || LOCAL_FALLBACK_ARTWORKS).map(x => {
+        if (STATE.appMode === 'TEST') initTestSandboxFromTemplate_(false);
+        const savedArts = (JSON.parse(localStorage.getItem(pfx + 'arts') || 'null') || LOCAL_FALLBACK_ARTWORKS).map(x => {
           const op = OFFICIAL_PRESENTATIONS_2026[x.lop] || {};
           return {
             ...x,
@@ -1375,13 +1438,19 @@
             linkThuyetMinh: (x.linkThuyetMinh && !x.linkThuyetMinh.includes('/folders/')) ? x.linkThuyetMinh : (op.link || '')
           };
         });
-        localStorage.setItem('ttmx_demo_arts', JSON.stringify(savedArts));
+        localStorage.setItem(pfx + 'arts', JSON.stringify(savedArts));
+        let cfg = STATE.config;
+        try {
+          const savedCfg = JSON.parse(localStorage.getItem(pfx + 'cfg') || 'null');
+          if (savedCfg) cfg = { ...STATE.config, ...savedCfg };
+        } catch (e) {}
         const mockJudges = getMockJudges_().map(j => ({ name: j.name, role: j.role }));
         return {
           ok: true,
-          config: STATE.config,
+          config: cfg,
           artworks: savedArts,
           judges: mockJudges,
+          myVotedClasses: getLocalVotedClasses(),
           driveFolderUrl: STATE.driveFolderUrl
         };
       }
@@ -1392,12 +1461,12 @@
         }
         const p = args[0];
         let voted = getLocalVotedClasses();
-        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const item = arts.find(a => a.lop === p.lop);
         if (voted.includes(p.lop)) {
           voted = voted.filter(c => c !== p.lop);
           if (item) item.votes = Math.max(0, (item.votes || 0) - 1);
-          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+          localStorage.setItem(pfx + 'arts', JSON.stringify(arts));
           return {
             ok: true,
             action: 'removed',
@@ -1415,7 +1484,7 @@
           };
         }
         if (item) item.votes = (item.votes || 0) + 1;
-        localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+        localStorage.setItem(pfx + 'arts', JSON.stringify(arts));
         return {
           ok: true,
           action: 'added',
@@ -1432,22 +1501,23 @@
         if (!found || String(pin || '').trim() !== String(found.pin || '')) {
           return { ok: false, message: 'Sai mã PIN giám khảo. Vui lòng kiểm tra lại với Tổ Thư ký.' };
         }
-        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
         return { ok: true, judgeName: found.name, role: found.role || 'BGK', myScores: allScores[found.name] || {} };
       }
       if (fnName === 'submitJudgeScore') {
         const p = args[0];
-        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
         if (!allScores[p.judgeName]) allScores[p.judgeName] = {};
         const tong = Number(p.tc1) + Number(p.tc2) + Number(p.tc3) + Number(p.tc4) + Number(p.tc5);
         allScores[p.judgeName][p.lop] = { ...p, tong };
-        localStorage.setItem('ttmx_demo_scores', JSON.stringify(allScores));
-        return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/100 điểm - Demo).`, saved: allScores[p.judgeName][p.lop] };
+        localStorage.setItem(pfx + 'scores', JSON.stringify(allScores));
+        return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/100 điểm - ${STATE.appMode === 'TEST' ? 'Chế độ Test' : 'Demo'}).`, saved: allScores[p.judgeName][p.lop] };
       }
       if (fnName === 'getAdminSummary') {
         if (String(args[0] || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
-        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        if (STATE.appMode === 'TEST') initTestSandboxFromTemplate_(false);
+        const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
+        const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
         let maxV = Math.max(1, ...arts.map(a => a.votes || 0));
         const rows = arts.map(a => {
           let sum = 0, cnt = 0;
@@ -1473,8 +1543,8 @@
         if (clean.length !== judgesList.length) {
           return { ok: false, message: 'Vui lòng nhập đầy đủ Họ tên và Mã PIN cho tất cả Giám khảo.' };
         }
-        localStorage.setItem('ttmx_demo_judges', JSON.stringify(clean));
-        return { ok: true, judges: clean, message: `Đã lưu ${clean.length} thành viên Ban Giám Khảo (Local)!` };
+        localStorage.setItem(pfx + 'judges', JSON.stringify(clean));
+        return { ok: true, judges: clean, message: `Đã lưu ${clean.length} thành viên Ban Giám Khảo (${STATE.appMode === 'TEST' ? 'Test' : 'Local'})!` };
       }
       if (fnName === 'adminAddVotes') {
         const [pin, lop, deltaCount] = args;
@@ -1483,54 +1553,37 @@
           return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp!' };
         }
         const delta = Math.round(Number(deltaCount) || 0);
-        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const item = arts.find(a => a.lop === String(lop || '').trim().toUpperCase());
         if (!item) return { ok: false, message: 'Không tìm thấy lớp ' + lop };
         item.votes = Math.max(0, (item.votes || 0) + delta);
-        localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
-        return { ok: true, lop: item.lop, delta, newVotes: item.votes, message: `Đã ${delta >= 0 ? 'thêm +' + delta : 'giảm ' + delta} phiếu cho lớp ${item.lop} (Hiện tại: ${item.votes} phiếu - Local).` };
-      }
-      if (fnName === 'resetExhibitionData') {
-        const [pin, mode] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-        if (getClientVoteStatus().open) {
-          return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, hãy đóng cổng trước khi reset dữ liệu!' };
-        }
-        const cleanMode = String(mode || 'votes');
-        if (cleanMode === 'votes' || cleanMode === 'all') {
-          const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts') || '[]').map(a => ({ ...a, votes: 0 }));
-          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
-          localStorage.removeItem('ttmx_voted_classes');
-        }
-        if (cleanMode === 'scores' || cleanMode === 'all') {
-          localStorage.removeItem('ttmx_demo_scores');
-        }
-        return { ok: true, mode: cleanMode, message: 'Đã reset dữ liệu thành công (Local)!' };
+        localStorage.setItem(pfx + 'arts', JSON.stringify(arts));
+        return { ok: true, lop: item.lop, delta, newVotes: item.votes, message: `Đã ${delta >= 0 ? 'thêm +' + delta : 'giảm ' + delta} phiếu cho lớp ${item.lop} (Hiện tại: ${item.votes} phiếu).` };
       }
       if (fnName === 'syncDrivePresentations') {
-        return { ok: true, message: 'Chế độ Demo: Khi deploy lên Google Apps Script, nút này sẽ tự quét folder Drive thật!' };
+        return { ok: true, message: 'Chế độ Test/Demo: Dùng nút này ở Chế độ Chính thức để quét folder Drive thật!' };
       }
       if (fnName === 'updateArtworkMeta') {
         const [pin, item] = args;
         if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
-        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const idx = arts.findIndex(a => a.lop === item.lop);
         if (idx >= 0) {
           arts[idx] = { ...arts[idx], ...item };
-          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+          localStorage.setItem(pfx + 'arts', JSON.stringify(arts));
         }
         return { ok: true, message: `Đã cập nhật lớp ${item.lop}.` };
       }
       if (fnName === 'uploadArtworkImage') {
         const [pin, lop, base64Data] = args;
         if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
-        const arts = JSON.parse(localStorage.getItem('ttmx_demo_arts'));
+        const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const idx = arts.findIndex(a => a.lop === lop);
         if (idx >= 0) {
           arts[idx].linkAnh = base64Data;
-          localStorage.setItem('ttmx_demo_arts', JSON.stringify(arts));
+          localStorage.setItem(pfx + 'arts', JSON.stringify(arts));
         }
-        return { ok: true, lop, imageUrl: base64Data, message: `Đã chèn ảnh tác phẩm lớp ${lop} (Local)!` };
+        return { ok: true, lop, imageUrl: base64Data, message: `Đã chèn ảnh tác phẩm lớp ${lop} (${STATE.appMode === 'TEST' ? 'Test' : 'Local'})!` };
       }
       if (fnName === 'updateBtcSettings') {
         const [pin, s] = args;
@@ -1546,6 +1599,7 @@
         STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
         STATE.config.voteStartAt = s.voteStartAt || '';
         STATE.config.voteEndAt = s.voteEndAt || '';
+        localStorage.setItem(pfx + 'cfg', JSON.stringify(STATE.config));
         const st = getClientVoteStatus();
         STATE.config.effectiveVoteOpen = st.open;
         STATE.config.voteStatusCode = st.code;
@@ -1555,7 +1609,7 @@
       if (fnName === 'getFullExportData') {
         const sumRes = localMockBackend('getAdminSummary', args[0]);
         if (!sumRes.ok) return sumRes;
-        const allScores = JSON.parse(localStorage.getItem('ttmx_demo_scores') || '{}');
+        const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
         const judgeDetails = [];
         Object.entries(allScores).forEach(([gk, map]) => {
           Object.entries(map).forEach(([lop, sc]) => {
@@ -1568,9 +1622,23 @@
 
     async function loadPublicData() {
       try {
+        // Khi ở chế độ TEST, nếu chưa có template dữ liệu thật thì tải read-only 1 lần để giữ nguyên ảnh & thuyết minh thật
+        if (STATE.appMode === 'TEST' && !STATE.officialTemplate && (IS_GAS || getGasApiUrl())) {
+          try {
+            const tplRes = await callGasRemote('getPublicDashboardData', '');
+            if (tplRes && tplRes.ok) {
+              STATE.officialTemplate = {
+                artworks: tplRes.artworks || [],
+                judges: tplRes.judges || [],
+                config: tplRes.config || STATE.config
+              };
+            }
+          } catch (e) {}
+        }
+
         const res = await callGas('getPublicDashboardData', getDeviceToken());
         if (!res || !res.ok) return;
-        STATE.artworks = (res.artworks || []).map(a => {
+        const loadedArts = (res.artworks || []).map(a => {
           const op = OFFICIAL_PRESENTATIONS_2026[a.lop] || {};
           return {
             ...a,
@@ -1578,13 +1646,20 @@
             linkThuyetMinh: (a.linkThuyetMinh && !a.linkThuyetMinh.includes('/folders/')) ? a.linkThuyetMinh : (op.link || '')
           };
         });
+        STATE.artworks = loadedArts;
         STATE.judges = res.judges || [];
         STATE.config = res.config || STATE.config;
         STATE.driveFolderUrl = res.driveFolderUrl || STATE.driveFolderUrl;
 
-        if ((IS_GAS || getGasApiUrl()) && Array.isArray(res.myVotedClasses)) {
+        if (STATE.appMode === 'OFFICIAL') {
+          STATE.officialTemplate = { artworks: loadedArts, judges: STATE.judges, config: STATE.config };
+        }
+
+        if (STATE.appMode === 'OFFICIAL' && (IS_GAS || getGasApiUrl()) && Array.isArray(res.myVotedClasses)) {
           setLocalVotedClasses(res.myVotedClasses);
         }
+
+        updateModeBannerUi();
 
         const sel = document.getElementById('judge-select');
         sel.innerHTML = STATE.judges.map(j => `<option value="${escapeHtml(j.name)}">${escapeHtml(j.name)} (${escapeHtml(j.role)})</option>`).join('');
@@ -3047,6 +3122,109 @@
       }
     }
 
+    async function switchAppMode(mode) {
+      const target = String(mode || 'OFFICIAL').toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL';
+      STATE.appMode = target;
+      localStorage.setItem('ttmx_app_mode', target);
+
+      if (target === 'TEST') {
+        // Bắt đầu phiên Test sạch từ 0, không đụng dữ liệu Chính thức trên Google Sheets
+        initTestSandboxFromTemplate_(true);
+      }
+
+      // Đăng xuất phiên chấm thử BGK để tải lại danh sách/điểm đúng theo chế độ vừa chọn
+      if (STATE.judgeAuth) {
+        STATE.judgeAuth = null;
+        const jPanel = document.getElementById('judge-workspace');
+        const jLogin = document.getElementById('judge-login-panel');
+        if (jPanel) jPanel.classList.add('hidden');
+        if (jLogin) jLogin.classList.remove('hidden');
+      }
+
+      updateModeBannerUi();
+      await loadPublicData();
+      if (STATE.adminPin) {
+        await refreshAdminSummary();
+        updateAdminPortalStatusUi();
+      }
+      showToast(
+        target === 'TEST'
+          ? '🧪 Đã bật CHẾ ĐỘ TEST (bắt đầu từ 0). Bình chọn & chấm điểm sẽ chỉ chạy thử, KHÔNG lưu vào Google Sheets thật!'
+          : '✅ Đã chuyển về CHẾ ĐỘ CHÍNH THỨC (dữ liệu thực từ Google Sheets)!',
+        target === 'TEST' ? 'info' : 'success'
+      );
+    }
+
+    async function restartTestSandbox() {
+      initTestSandboxFromTemplate_(true);
+      if (STATE.judgeAuth) {
+        STATE.judgeAuth.myScores = {};
+        renderJudgeClassList();
+      }
+      updateQuotaBadge();
+      await loadPublicData();
+      if (STATE.adminPin) await refreshAdminSummary();
+      showToast('🧪 Đã làm mới phiên Test về 0 (dữ liệu Chính thức vẫn giữ nguyên)!', 'info');
+    }
+
+    function copyTestModeUrl() {
+      const base = window.location.href.split('?')[0];
+      const testUrl = base + '?mode=test';
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(testUrl).then(() => {
+          showToast('Đã copy link Chế độ Test (?mode=test) để gửi cho người kiểm thử!', 'success');
+        });
+      } else {
+        prompt('Copy link Chế độ Test:', testUrl);
+      }
+    }
+
+    function updateModeBannerUi() {
+      const isTest = STATE.appMode === 'TEST';
+      const topBanner = document.getElementById('test-mode-banner');
+      if (topBanner) topBanner.classList.toggle('hidden', !isTest);
+
+      const envBadge = document.getElementById('env-badge');
+      if (envBadge) {
+        if (isTest) {
+          envBadge.textContent = '🧪 Chế độ TEST';
+          envBadge.className = 'px-2.5 py-1 rounded-lg bg-amber-400 text-emerald-950 text-xs font-extrabold shrink-0 shadow-xs';
+        } else if (IS_GAS || getGasApiUrl()) {
+          envBadge.textContent = '🟢 Bản Chính Thức';
+          envBadge.className = 'px-3 py-1.5 rounded-lg bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-xs font-semibold shrink-0';
+        }
+      }
+
+      const btcBadge = document.getElementById('btc-mode-badge');
+      const btcDesc = document.getElementById('btc-mode-desc');
+      const btnTest = document.getElementById('btn-mode-test');
+      const btnOff = document.getElementById('btn-mode-official');
+      const btnCopyTest = document.getElementById('btn-copy-test-link');
+
+      if (btcBadge) {
+        btcBadge.textContent = isTest ? '🧪 ĐANG CHẠY TEST' : '✅ CHÍNH THỨC';
+        btcBadge.className = isTest
+          ? 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-900 border border-amber-300 text-xs font-extrabold'
+          : 'px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold';
+      }
+      if (btcDesc) {
+        btcDesc.innerHTML = isTest
+          ? 'Đang ở <strong>Chế độ TEST</strong>: Bình chọn & điểm chấm BGK chạy thử từ 0, không ghi vào Google Sheets thật.'
+          : 'Đang ghi & đọc dữ liệu thật trực tiếp trên Google Sheets. Bật <strong>Chế độ Test</strong> nếu muốn kiểm tra thử từ 0.';
+      }
+      if (btnTest) {
+        btnTest.className = isTest
+          ? 'px-3.5 py-2.5 sm:py-2 rounded-xl bg-amber-500 text-white text-xs font-extrabold shadow-sm ring-2 ring-amber-300 transition'
+          : 'px-3.5 py-2.5 sm:py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300 text-xs font-extrabold transition';
+      }
+      if (btnOff) {
+        btnOff.className = !isTest
+          ? 'px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-800 text-white text-xs font-extrabold shadow-sm ring-2 ring-emerald-300 transition'
+          : 'px-3.5 py-2.5 sm:py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-300 text-xs font-extrabold transition';
+      }
+      if (btnCopyTest) btnCopyTest.classList.toggle('hidden', !isTest);
+    }
+
     async function btcAdjustClassVotes(lop, deltaCount, note = '') {
       if (!STATE.adminPin || !lop) return;
       if (getClientVoteStatus().open) {
@@ -3073,50 +3251,6 @@
         showToast((res && res.message) || 'Không thể điều chỉnh phiếu.', 'error');
       } catch (err) {
         showToast('Lỗi thêm bình chọn: ' + err.message, 'error');
-      }
-    }
-
-    async function resetBtcData(mode) {
-      if (!STATE.adminPin) return;
-      if (getClientVoteStatus().open) {
-        showToast('KHÔNG ĐƯỢC PHÉP: Hãy bấm "🔒 Đóng Bình Chọn Ngay" trước khi reset dữ liệu!', 'error');
-        return;
-      }
-      const labels = {
-        votes: 'TOÀN BỘ LƯỢT BÌNH CHỌN KHÁN GIẢ (về 0)',
-        scores: 'TOÀN BỘ ĐIỂM CHẤM BAN GIÁM KHẢO (về 0)',
-        all: 'TOÀN BỘ LƯỢT BÌNH CHỌN + ĐIỂM CHẤM BGK (về 0)'
-      };
-      if (!confirm(`XÁC NHẬN RESET?\n\nBạn có chắc chắn muốn xóa sạch ${labels[mode] || 'dữ liệu'} không?\n(Danh sách 35 lớp, ảnh tác phẩm, bài thuyết minh và DS BGK vẫn được giữ nguyên. Hành động này không thể hoàn tác!)`)) {
-        return;
-      }
-      const btnMap = { votes: 'btn-reset-votes', scores: 'btn-reset-scores', all: 'btn-reset-all' };
-      const btn = document.getElementById(btnMap[mode]);
-      if (btn) btn.disabled = true;
-      try {
-        const res = await callGas('resetExhibitionData', STATE.adminPin, mode);
-        if (res && res.ok) {
-          if (mode === 'votes' || mode === 'all') {
-            localStorage.removeItem('ttmx_voted_classes');
-            updateQuotaBadge();
-          }
-          if ((mode === 'scores' || mode === 'all') && STATE.judgeAuth) {
-            STATE.judgeAuth.myScores = {};
-          }
-          showToast(res.message, 'success');
-          await loadPublicData();
-          await refreshAdminSummary();
-          return;
-        }
-        if (res && String(res.message || '').includes('Hành động không hợp lệ')) {
-          showToast('Vui lòng dán & triển khai Code.gs mới nhất (đã copy sẵn) lên Apps Script để bật tính năng Reset!', 'error');
-          return;
-        }
-        showToast((res && res.message) || 'Không thể reset dữ liệu.', 'error');
-      } catch (err) {
-        showToast('Lỗi reset dữ liệu: ' + err.message, 'error');
-      } finally {
-        updateAdminPortalStatusUi();
       }
     }
 
@@ -3313,18 +3447,26 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      const badge = document.getElementById('env-badge');
+      const modeParam = (new URLSearchParams(window.location.search).get('mode') || '').trim().toUpperCase();
+      if (modeParam === 'TEST' || modeParam === 'OFFICIAL') {
+        STATE.appMode = modeParam;
+        localStorage.setItem('ttmx_app_mode', modeParam);
+      } else {
+        STATE.appMode = localStorage.getItem('ttmx_app_mode') === 'TEST' ? 'TEST' : 'OFFICIAL';
+      }
       if (!IS_GAS) {
         const api = getGasApiUrl();
         if (api) {
           localStorage.removeItem('ttmx_demo_arts');
-          badge.textContent = '🟢 Bản Chính Thức';
-          badge.className = 'px-3 py-1.5 rounded-lg bg-emerald-400/20 border border-emerald-300/40 text-emerald-100 text-xs font-semibold';
         } else {
-          badge.textContent = 'Chế độ Demo (Chưa gắn Sheets API)';
-          badge.classList.remove('hidden');
+          const badge = document.getElementById('env-badge');
+          if (badge) {
+            badge.textContent = 'Chế độ Demo (Chưa gắn Sheets API)';
+            badge.classList.remove('hidden');
+          }
         }
       }
+      updateModeBannerUi();
       loadPublicData();
     });
   </script>

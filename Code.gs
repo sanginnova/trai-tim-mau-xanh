@@ -241,8 +241,7 @@ function doPost(e) {
       updateBtcSettings: updateBtcSettings,
       getFullExportData: getFullExportData,
       saveJudgesList: saveJudgesList,
-      adminAddVotes: adminAddVotes,
-      resetExhibitionData: resetExhibitionData
+      adminAddVotes: adminAddVotes
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -283,6 +282,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['VOTE_START_AT', '', 'Ngày giờ mở cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['RANKING_TOP_N', 5, 'Số lớp hiển thị trên Bảng xếp hạng công khai']);
+    cfgSheet.appendRow(['APP_MODE', 'OFFICIAL', 'Chế độ hệ thống (OFFICIAL = Chính thức / TEST = Thử nghiệm)']);
     styleHeader_(cfgSheet, 3);
   }
 
@@ -425,7 +425,8 @@ function getConfig_() {
     adminPin: String(cfg.ADMIN_PIN || '686868').trim(),
     voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
     voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT),
-    rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5)))
+    rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5))),
+    appMode: String(cfg.APP_MODE || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL'
   };
   const st = computeVoteStatus_(result);
   result.effectiveVoteOpen = st.effectiveVoteOpen;
@@ -498,6 +499,7 @@ function getPublicDashboardData(deviceToken) {
       showLiveVotes: cfg.showLiveVotes,
       maxVotesPerUser: cfg.maxVotesPerUser,
       rankingTopN: cfg.rankingTopN,
+      appMode: cfg.appMode,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -1013,6 +1015,7 @@ function updateBtcSettings(adminPin, settings) {
 
   const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 5)));
   const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(settings.rankingTopN) || 5)));
+  const appMode = String(settings.appMode || cfg.appMode || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL';
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const voteStartAt = formatDateTimeLocal_(settings.voteStartAt || '');
@@ -1027,6 +1030,7 @@ function updateBtcSettings(adminPin, settings) {
   const updates = {
     MAX_VOTES_PER_USER: maxVotes,
     RANKING_TOP_N: rankingTopN,
+    APP_MODE: appMode,
     VOTE_OPEN: voteOpenStr,
     SHOW_LIVE_VOTES: showLiveStr,
     VOTE_START_AT: voteStartAt,
@@ -1069,6 +1073,7 @@ function updateBtcSettings(adminPin, settings) {
       showLiveVotes: newCfg.showLiveVotes,
       maxVotesPerUser: newCfg.maxVotesPerUser,
       rankingTopN: newCfg.rankingTopN,
+      appMode: newCfg.appMode,
       weightBgk: newCfg.weightBgk,
       weightVote: newCfg.weightVote
     },
@@ -1134,6 +1139,7 @@ function getFullExportData(adminPin) {
     config: {
       maxVotesPerUser: cfg.maxVotesPerUser,
       rankingTopN: cfg.rankingTopN,
+      appMode: cfg.appMode,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -1279,57 +1285,6 @@ function adminAddVotes(adminPin, lop, deltaCount, note) {
 }
 
 /**
- * Reset dữ liệu phiếu bình chọn / điểm BGK (chỉ cho phép khi Cổng bình chọn đang ĐÓNG để đảm bảo minh bạch)
- */
-function resetExhibitionData(adminPin, mode) {
-  const lock = LockService.getScriptLock();
-  lock.waitLock(10000);
-  try {
-    ensureInitialized_();
-    const cfg = getConfig_();
-    if (String(adminPin).trim() !== cfg.adminPin) {
-      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-    }
-    if (cfg.effectiveVoteOpen) {
-      return {
-        ok: false,
-        message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở! Để bảo toàn minh bạch, BTC vui lòng bấm "🔒 Đóng Bình Chọn Ngay" trước khi reset dữ liệu.'
-      };
-    }
-
-    const cleanMode = String(mode || 'votes').trim().toLowerCase();
-    if (cleanMode !== 'votes' && cleanMode !== 'scores' && cleanMode !== 'all') {
-      return { ok: false, message: 'Chế độ reset không hợp lệ.' };
-    }
-
-    const ss = SpreadsheetApp.getActiveSpreadsheet();
-    if (cleanMode === 'votes' || cleanMode === 'all') {
-      const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
-      if (voteSheet.getLastRow() > 1) {
-        voteSheet.deleteRows(2, voteSheet.getLastRow() - 1);
-      }
-    }
-    if (cleanMode === 'scores' || cleanMode === 'all') {
-      const scoreSheet = ss.getSheetByName(SHEET_NAMES.SCORES);
-      if (scoreSheet.getLastRow() > 1) {
-        scoreSheet.deleteRows(2, scoreSheet.getLastRow() - 1);
-      }
-    }
-
-    recalculateTotals_();
-
-    const msgMap = {
-      votes: 'Đã reset toàn bộ Lượt bình chọn khán giả về 0!',
-      scores: 'Đã reset toàn bộ Điểm chấm BGK về 0!',
-      all: 'Đã reset toàn bộ Lượt bình chọn và Điểm BGK về 0 (giữ nguyên danh sách lớp, ảnh & thuyết minh)!'
-    };
-    return { ok: true, mode: cleanMode, message: msgMap[cleanMode] };
-  } finally {
-    lock.releaseLock();
-  }
-}
-
-/**
  * Chạy 1 lần trong Apps Script Editor để đặt lại mã PIN BTC (686868), Top 5 BXH và 3 BGK chính thức (PIN 2026)
  */
 function applyOfficialPresentations_(overwriteExisting) {
@@ -1381,7 +1336,8 @@ function setupOfficialConfig2026() {
   const targets = {
     ADMIN_PIN: '686868',
     RANKING_TOP_N: 5,
-    MAX_VOTES_PER_USER: 5
+    MAX_VOTES_PER_USER: 5,
+    APP_MODE: 'OFFICIAL'
   };
   Object.keys(targets).forEach(key => {
     let found = false;
