@@ -2,7 +2,7 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Triển lãm "Trái Tim Màu Xanh" 2026 - CĐN số 1 BQP</title>
   <link rel="icon" type="image/png" href="logo-truong.png" />
   <link rel="apple-touch-icon" href="logo-truong.png" />
@@ -13,11 +13,17 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
   <style>
+    html, body {
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
     body {
       font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
       background-color: #f3f7f4;
       color: #1e293b;
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .hero-gradient {
       background: linear-gradient(135deg, #0b3d24 0%, #14532d 55%, #0f5132 100%);
     }
@@ -27,9 +33,11 @@
     .card-hover {
       transition: transform 0.2s ease, box-shadow 0.2s ease;
     }
-    .card-hover:hover {
-      transform: translateY(-3px);
-      box-shadow: 0 12px 24px -8px rgba(15, 81, 50, 0.16);
+    @media (hover: hover) {
+      .card-hover:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -8px rgba(15, 81, 50, 0.16);
+      }
     }
     .tab-btn.active {
       background-color: #0f5132;
@@ -38,6 +46,13 @@
     }
     input[type="range"] {
       accent-color: #0f5132;
+      height: 8px;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      width: 22px;
+      height: 22px;
+      cursor: pointer;
     }
     @media print {
       body { background: #fff !important; }
@@ -60,32 +75,32 @@
 
   <!-- HERO HEADER -->
   <header class="hero-gradient text-white shadow-lg no-print relative overflow-hidden">
-    <div class="absolute right-4 top-2 opacity-10 pointer-events-none select-none text-8xl font-black">★</div>
-    <div class="max-w-7xl mx-auto px-4 py-5 sm:py-6 relative z-10">
-      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
-        <div class="flex items-center gap-3.5 sm:gap-4">
-          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-white/95 p-1.5 shadow-lg shrink-0 flex items-center justify-center border border-amber-300/60">
+    <div class="absolute right-3 top-1 opacity-10 pointer-events-none select-none text-6xl sm:text-8xl font-black">★</div>
+    <div class="max-w-7xl mx-auto px-3 sm:px-4 py-3.5 sm:py-6 relative z-10">
+      <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3 sm:gap-4">
+        <div class="flex items-center gap-3 sm:gap-4">
+          <div class="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl bg-white/95 p-1 sm:p-1.5 shadow-lg shrink-0 flex items-center justify-center border border-amber-300/60">
             <img src="logo-truong.png" alt="Logo Trường Cao đẳng Nghề số 1 - BQP" class="w-full h-full object-contain" />
           </div>
-          <div>
-            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/15 backdrop-blur text-amber-300 text-[11px] sm:text-xs font-bold tracking-wide mb-1.5">
-              <span>★ 82 NĂM NGÀY THÀNH LẬP QĐND VIỆT NAM (22/12/1944 – 22/12/2026)</span>
+          <div class="min-w-0">
+            <div class="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full bg-white/15 backdrop-blur text-amber-300 text-[10px] sm:text-xs font-bold tracking-wide mb-1">
+              <span>★ 82 NĂM QĐND VIỆT NAM (1944–2026)</span>
             </div>
-            <h1 class="text-xl sm:text-3xl font-extrabold tracking-tight text-white">
+            <h1 class="text-lg sm:text-3xl font-extrabold tracking-tight text-white leading-tight">
               TRIỂN LÃM <span class="text-amber-300">“TRÁI TIM MÀU XANH”</span>
             </h1>
-            <p class="text-emerald-100 text-xs sm:text-sm mt-1">
-              Liên chi đoàn Trung tâm GD&ĐT Văn hóa • Trường Cao đẳng Nghề số 1 – BQP • Sảnh nhà hiệu bộ A1 (16/12 – 25/12/2026)
+            <p class="text-emerald-100 text-[11px] sm:text-sm mt-0.5 sm:mt-1 leading-snug">
+              LCĐ Trung tâm GD&ĐT Văn hóa • CĐN số 1 – BQP • Sảnh A1 (16/12–25/12)
             </p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-2">
-          <span id="env-badge" class="hidden px-3 py-1.5 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-semibold">
-            Chế độ Xem thử Local
+        <div class="flex items-center justify-between md:justify-end gap-2">
+          <span id="env-badge" class="hidden px-2.5 py-1 rounded-lg bg-amber-400/20 border border-amber-300/40 text-amber-200 text-[11px] font-semibold shrink-0">
+            Xem thử Local
           </span>
-          <div class="bg-white/10 backdrop-blur rounded-xl px-4 py-2 border border-white/15 text-right">
-            <div class="text-[11px] text-emerald-200">Mỗi điện thoại tối đa <span id="hdr-max-votes">3</span> tác phẩm</div>
-            <div id="user-vote-quota" class="text-sm font-bold text-amber-300">Đã chọn 0 / 3 phiếu</div>
+          <div class="w-full md:w-auto bg-white/10 backdrop-blur rounded-xl px-3.5 sm:px-4 py-2 border border-white/15 flex md:block items-center justify-between md:text-right">
+            <div class="text-[11px] text-emerald-200">Tối đa <span id="hdr-max-votes">3</span> tác phẩm/ĐT</div>
+            <div id="user-vote-quota" class="text-xs sm:text-sm font-bold text-amber-300">Đã chọn 0 / 3 phiếu</div>
           </div>
         </div>
       </div>
@@ -93,28 +108,36 @@
   </header>
 
   <!-- NAVIGATION TABS -->
-  <nav class="bg-white border-b border-emerald-100 sticky top-0 z-30 shadow-sm no-print">
-    <div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center gap-2 overflow-x-auto">
-      <button onclick="switchTab('gallery')" id="tab-gallery" class="tab-btn active whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
-        🎨 Triển lãm & Bình chọn
+  <nav class="bg-white/95 backdrop-blur border-b border-emerald-100 sticky top-0 z-30 shadow-sm no-print">
+    <div class="max-w-7xl mx-auto px-2 sm:px-4 py-1.5 sm:py-2.5 grid grid-cols-4 gap-1 sm:flex sm:items-center sm:gap-2">
+      <button onclick="switchTab('gallery')" id="tab-gallery" class="tab-btn active px-1.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap">
+        <span>🎨</span>
+        <span class="sm:hidden leading-tight">Triển lãm</span>
+        <span class="hidden sm:inline">Triển lãm & Bình chọn</span>
       </button>
-      <button onclick="switchTab('judge')" id="tab-judge" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
-        ⚖️ Ban Giám Khảo
+      <button onclick="switchTab('judge')" id="tab-judge" class="tab-btn px-1.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap">
+        <span>⚖️</span>
+        <span class="sm:hidden leading-tight">Giám khảo</span>
+        <span class="hidden sm:inline">Ban Giám Khảo</span>
       </button>
-      <button onclick="switchTab('ranking')" id="tab-ranking" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
-        🏆 Bảng Xếp Hạng
+      <button onclick="switchTab('ranking')" id="tab-ranking" class="tab-btn px-1.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap">
+        <span>🏆</span>
+        <span class="sm:hidden leading-tight">Xếp hạng</span>
+        <span class="hidden sm:inline">Bảng Xếp Hạng</span>
       </button>
-      <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn whitespace-nowrap px-4 py-2 rounded-xl text-sm font-bold text-slate-700 hover:bg-emerald-50 transition">
-        🛠️ BTC & In 35 Thẻ QR
+      <button onclick="switchTab('admin')" id="tab-admin" class="tab-btn px-1.5 sm:px-4 py-2 rounded-xl text-[11px] sm:text-sm font-bold text-slate-700 hover:bg-emerald-50 transition flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 whitespace-nowrap">
+        <span>🛠️</span>
+        <span class="sm:hidden leading-tight">BTC / QR</span>
+        <span class="hidden sm:inline">BTC & In 35 Thẻ QR</span>
       </button>
     </div>
   </nav>
 
   <!-- TOAST NOTIFICATION -->
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-xl shadow-2xl px-4 py-3 text-sm font-semibold text-white transition-all no-print"></div>
+  <div id="toast" class="fixed bottom-4 inset-x-3 sm:inset-x-auto sm:right-5 z-50 hidden sm:max-w-sm rounded-xl shadow-2xl px-4 py-3 text-xs sm:text-sm font-semibold text-white text-center sm:text-left transition-all no-print"></div>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-4 py-4 sm:py-6">
 
     <!-- ==================== TAB 1: TRIỂN LÃM & BÌNH CHỌN ==================== -->
     <section id="view-gallery" class="space-y-4 no-print">
@@ -130,24 +153,24 @@
       </div>
 
       <!-- Stats & Filter Bar -->
-      <div class="bg-white rounded-2xl p-4 shadow-sm border border-emerald-100 flex flex-col lg:flex-row gap-3 lg:items-center lg:justify-between">
-        <div class="flex flex-wrap items-center gap-2" id="filter-pills">
-          <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-emerald-800 text-white">Tất cả (35)</button>
-          <button onclick="setFilter('10')" data-filter="10" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 10</button>
-          <button onclick="setFilter('11')" data-filter="11" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 11</button>
-          <button onclick="setFilter('12')" data-filter="12" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 12</button>
-          <button onclick="setFilter('TRANH')" data-filter="TRANH" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Tranh vẽ A1</button>
-          <button onclick="setFilter('BAOTUONG')" data-filter="BAOTUONG" class="filter-pill px-3.5 py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Báo tường A0</button>
+      <div class="bg-white rounded-2xl p-3 sm:p-4 shadow-sm border border-emerald-100 flex flex-col lg:flex-row gap-2.5 sm:gap-3 lg:items-center lg:justify-between">
+        <div class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar sm:flex-wrap pb-0.5 sm:pb-0" id="filter-pills">
+          <button onclick="setFilter('ALL')" data-filter="ALL" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-emerald-800 text-white">Tất cả (35)</button>
+          <button onclick="setFilter('10')" data-filter="10" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 10</button>
+          <button onclick="setFilter('11')" data-filter="11" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 11</button>
+          <button onclick="setFilter('12')" data-filter="12" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Khối 12</button>
+          <button onclick="setFilter('TRANH')" data-filter="TRANH" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Tranh vẽ A1</button>
+          <button onclick="setFilter('BAOTUONG')" data-filter="BAOTUONG" class="filter-pill shrink-0 px-3.5 py-2 sm:py-1.5 rounded-full text-xs font-bold bg-slate-100 text-slate-700 hover:bg-emerald-50">Báo tường A0</button>
         </div>
         <div class="relative w-full lg:w-80">
-          <input type="text" id="search-input" oninput="renderGallery()" placeholder="Tìm theo tên lớp (VD: 10D1) hoặc tên tác phẩm..."
-            class="w-full pl-9 pr-4 py-2 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-          <span class="absolute left-3 top-2.5 text-slate-400 text-sm">🔍</span>
+          <input type="text" id="search-input" oninput="renderGallery()" placeholder="Tìm theo tên lớp (VD: 10D1) hoặc tác phẩm..."
+            class="w-full pl-9 pr-4 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <span class="absolute left-3 top-3 sm:top-2.5 text-slate-400 text-sm">🔍</span>
         </div>
       </div>
 
       <!-- Gallery Grid -->
-      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5"></div>
+      <div id="gallery-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-5"></div>
     </section>
 
     <!-- ==================== TAB 2: BAN GIÁM KHẢO ==================== -->
@@ -162,14 +185,14 @@
         <div class="space-y-4">
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Chọn Giám khảo</label>
-            <select id="judge-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></select>
+            <select id="judge-select" class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></select>
           </div>
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Mã PIN bảo mật</label>
             <input type="password" id="judge-pin" placeholder="Nhập mã PIN Giám khảo"
-              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
           </div>
-          <button onclick="loginJudge()" class="w-full py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
+          <button onclick="loginJudge()" class="w-full py-3.5 sm:py-3 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
             Mở Bảng Chấm Điểm
           </button>
         </div>
@@ -196,15 +219,15 @@
             </div>
           </div>
           <div class="flex gap-1.5 mb-3">
-            <button onclick="setJudgeFilter('ALL')" id="jf-ALL" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">Tất cả</button>
-            <button onclick="setJudgeFilter('TODO')" id="jf-TODO" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Chưa chấm</button>
-            <button onclick="setJudgeFilter('DONE')" id="jf-DONE" class="flex-1 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Đã chấm</button>
+            <button onclick="setJudgeFilter('ALL')" id="jf-ALL" class="flex-1 py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-emerald-800 text-white">Tất cả</button>
+            <button onclick="setJudgeFilter('TODO')" id="jf-TODO" class="flex-1 py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Chưa chấm</button>
+            <button onclick="setJudgeFilter('DONE')" id="jf-DONE" class="flex-1 py-2 sm:py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">Đã chấm</button>
           </div>
-          <div id="judge-class-list" class="space-y-1.5 max-h-[520px] overflow-y-auto pr-1"></div>
+          <div id="judge-class-list" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-1 gap-1.5 max-h-56 lg:max-h-[520px] overflow-y-auto pr-1"></div>
         </div>
 
         <!-- Right Scoring Form -->
-        <div class="lg:col-span-8 bg-white rounded-2xl p-5 sm:p-6 shadow-sm border border-emerald-100">
+        <div id="judge-scoring-panel" class="lg:col-span-8 bg-white rounded-2xl p-4 sm:p-6 shadow-sm border border-emerald-100 scroll-mt-16">
           <div id="judge-form-empty" class="text-center py-16 text-slate-400">
             👈 Vui lòng chọn một lớp ở danh sách bên trái để chấm điểm.
           </div>
@@ -276,14 +299,14 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Nhận xét / Ghi chú của Giám khảo (tùy chọn)</label>
               <textarea id="jf-comment" rows="2" placeholder="Nhập lời khen hoặc góp ý cho tác phẩm..."
-                class="w-full px-3.5 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></textarea>
+                class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none"></textarea>
             </div>
 
-            <div class="flex flex-wrap gap-3">
-              <button onclick="saveJudgeScore(false)" class="flex-1 py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
+            <div class="flex flex-col sm:flex-row gap-2.5 sm:gap-3">
+              <button onclick="saveJudgeScore(false)" class="w-full sm:flex-1 py-3.5 sm:py-3 px-4 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white font-bold text-sm shadow transition">
                 💾 Lưu Điểm Lớp Này
               </button>
-              <button onclick="saveJudgeScore(true)" class="flex-1 py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow transition">
+              <button onclick="saveJudgeScore(true)" class="w-full sm:flex-1 py-3.5 sm:py-3 px-4 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold text-sm shadow transition">
                 💾 Lưu & Sang Lớp Tiếp Theo →
               </button>
             </div>
@@ -305,10 +328,13 @@
       </div>
 
       <!-- Top 3 Podium -->
-      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-4"></div>
+      <div id="podium-grid" class="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4"></div>
 
-      <!-- Full Ranking Table -->
-      <div class="bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
+      <!-- Mobile Ranking Cards (< 640px) -->
+      <div id="ranking-mobile-cards" class="sm:hidden space-y-2.5"></div>
+
+      <!-- Desktop Ranking Table -->
+      <div class="hidden sm:block bg-white rounded-2xl shadow-sm border border-emerald-100 overflow-hidden">
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse">
             <thead>
@@ -338,8 +364,8 @@
         </div>
         <div class="space-y-3">
           <input type="password" id="admin-pin-input" placeholder="Nhập mã PIN Ban Tổ Chức"
-            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
-          <button onclick="loginAdmin()" class="w-full py-3 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-sm transition">
+            class="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+          <button onclick="loginAdmin()" class="w-full py-3.5 sm:py-3 rounded-xl bg-slate-900 hover:bg-black text-white font-bold text-sm transition">
             Xác Nhận Truy Cập BTC
           </button>
         </div>
@@ -348,24 +374,24 @@
       <!-- Admin Content -->
       <div id="admin-workspace" class="hidden space-y-6">
         <!-- Quick Actions Toolbar -->
-        <div class="bg-white rounded-2xl p-5 shadow-sm border border-emerald-100 space-y-4 no-print">
+        <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border border-emerald-100 space-y-4 no-print">
           <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
             <div>
-              <h2 class="text-lg font-extrabold text-emerald-950">Bảng Điều Khiển Ban Tổ Chức</h2>
-              <p class="text-xs text-slate-500">Tổng hợp điểm BGK + Khán giả, đồng bộ link thuyết minh Drive & In bộ 35 thẻ QR trưng bày</p>
+              <h2 class="text-base sm:text-lg font-extrabold text-emerald-950">Bảng Điều Khiển Ban Tổ Chức</h2>
+              <p class="text-[11px] sm:text-xs text-slate-500">Tổng hợp điểm BGK + Khán giả, đồng bộ link thuyết minh Drive & In bộ 35 thẻ QR trưng bày</p>
             </div>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openBatchUploadModal()" class="px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm">
-                📂 Tải Nhiều Ảnh Cùng Lúc
+            <div class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2">
+              <button onclick="openBatchUploadModal()" class="px-3 py-2.5 sm:py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold shadow-sm text-center">
+                📂 Tải Nhiều Ảnh
               </button>
-              <button onclick="syncDrive()" class="px-3.5 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm">
+              <button onclick="syncDrive()" class="px-3 py-2.5 sm:py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm text-center">
                 🔄 Đồng bộ Drive
               </button>
-              <button onclick="exportSummaryExcel()" id="btn-export-excel" class="px-3.5 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm">
-                📥 Xuất Bảng Tổng Hợp Excel (.xlsx)
+              <button onclick="exportSummaryExcel()" id="btn-export-excel" class="px-3 py-2.5 sm:py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-bold shadow-sm text-center">
+                📥 Xuất Excel (.xlsx)
               </button>
-              <button onclick="toggleQrPrintMode()" class="px-3.5 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm">
-                🖨️ Tạo & In 35 Thẻ QR
+              <button onclick="toggleQrPrintMode()" class="px-3 py-2.5 sm:py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-white text-xs font-bold shadow-sm text-center">
+                🖨️ In 35 Thẻ QR
               </button>
             </div>
           </div>
@@ -391,7 +417,7 @@
                 <label class="block text-xs font-extrabold text-emerald-950 mb-1">⚙️ Thiết lập số lần bình chọn cho mỗi điện thoại (1 – 35 tác phẩm):</label>
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="number" id="cfg-max-votes" min="1" max="35" value="3"
-                    class="w-24 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                    class="w-20 sm:w-24 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-base sm:text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
                   <div class="flex items-center gap-1">
                     <span class="text-[11px] text-slate-500 mr-1">Chọn nhanh:</span>
                     <button type="button" onclick="document.getElementById('cfg-max-votes').value=1" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">1</button>
@@ -406,7 +432,7 @@
                 <label class="block text-xs font-extrabold text-emerald-950 mb-1">🏆 Số lớp hiện trên Bảng Xếp Hạng (1 – 35):</label>
                 <div class="flex flex-wrap items-center gap-2">
                   <input type="number" id="cfg-ranking-top-n" min="1" max="35" value="5"
-                    class="w-20 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                    class="w-20 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-base sm:text-sm font-extrabold text-emerald-900 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
                   <div class="flex items-center gap-1">
                     <button type="button" onclick="document.getElementById('cfg-ranking-top-n').value=5" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">Top 5</button>
                     <button type="button" onclick="document.getElementById('cfg-ranking-top-n').value=10" class="px-2 py-1 rounded-lg bg-white border border-slate-200 hover:bg-emerald-100 text-xs font-bold">Top 10</button>
@@ -436,7 +462,7 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">🕒 Ngày giờ MỞ cổng bình chọn (giờ VN)</label>
                 <div class="flex gap-1.5">
                   <input type="datetime-local" id="cfg-vote-start"
-                    class="flex-1 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                    class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-base sm:text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
                   <button type="button" onclick="document.getElementById('cfg-vote-start').value=''" title="Xóa thời gian mở"
                     class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold">✕</button>
                 </div>
@@ -445,7 +471,7 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">🔒 Ngày giờ ĐÓNG cổng bình chọn (giờ VN)</label>
                 <div class="flex gap-1.5">
                   <input type="datetime-local" id="cfg-vote-end"
-                    class="flex-1 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                    class="flex-1 min-w-0 px-3 py-1.5 rounded-xl border border-emerald-300 bg-white text-base sm:text-xs font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
                   <button type="button" onclick="document.getElementById('cfg-vote-end').value=''" title="Xóa thời gian đóng"
                     class="px-2.5 py-1.5 rounded-xl bg-white border border-slate-200 hover:bg-rose-50 text-slate-500 hover:text-rose-600 text-xs font-bold">✕</button>
                 </div>
@@ -504,11 +530,11 @@
               <p class="text-[11px] text-slate-500 mt-0.5">Thêm, sửa, xóa thành viên BGK và cài đặt Mã PIN riêng cho từng giám khảo (đồng bộ trực tiếp vào Google Sheets <strong>DS_BGK</strong>)</p>
             </div>
             <div class="flex flex-wrap items-center gap-2">
-              <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1">
+              <div class="flex items-center gap-1 bg-white border border-slate-200 rounded-xl px-2 py-1 flex-1 sm:flex-none min-w-0">
                 <input type="password" id="batch-judge-pin-input" placeholder="PIN chung..."
-                  class="w-24 text-xs font-semibold text-slate-800 focus:outline-none" />
+                  class="w-24 sm:w-24 flex-1 text-base sm:text-xs font-semibold text-slate-800 focus:outline-none min-w-0" />
                 <button type="button" onclick="applyBatchJudgePin()"
-                  class="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-emerald-900 text-[11px] font-bold whitespace-nowrap">
+                  class="px-2.5 py-1.5 sm:py-1 rounded-lg bg-slate-100 hover:bg-emerald-100 text-emerald-900 text-[11px] font-bold whitespace-nowrap">
                   Áp dụng tất cả
                 </button>
               </div>
@@ -518,17 +544,17 @@
               </button>
               <button type="button" onclick="addJudgeRow()"
                 class="px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200 text-xs font-bold whitespace-nowrap">
-                ➕ Thêm Giám khảo
+                ➕ Thêm BGK
               </button>
               <button type="button" id="btn-save-judges" onclick="saveAdminJudges()"
-                class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap">
+                class="flex-1 sm:flex-none px-4 py-2.5 sm:py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap text-center">
                 💾 Lưu DS BGK
               </button>
             </div>
           </div>
-          <div class="overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
+          <div class="p-2.5 md:p-0 overflow-x-auto">
+            <table class="w-full text-left border-collapse block md:table">
+              <thead class="hidden md:table-header-group">
                 <tr class="bg-emerald-900 text-white text-xs">
                   <th class="py-2.5 px-3 w-12 text-center">STT</th>
                   <th class="py-2.5 px-3">Họ và tên Giám khảo</th>
@@ -537,7 +563,7 @@
                   <th class="py-2.5 px-3 w-20 text-center">Xóa</th>
                 </tr>
               </thead>
-              <tbody id="admin-judges-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+              <tbody id="admin-judges-tbody" class="block md:table-row-group md:divide-y md:divide-slate-100 text-xs space-y-2.5 md:space-y-0"></tbody>
             </table>
           </div>
         </div>
@@ -548,7 +574,7 @@
           <div class="p-4 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h3 class="font-extrabold text-sm text-slate-800">📊 Bảng Quản Lý Tác Phẩm & Tổng Hợp Điểm BTC</h3>
-              <p class="text-[11px] text-slate-500 mt-0.5">Nhấn <strong>📷 Chèn ảnh</strong> hoặc <strong>Sửa</strong> để tải ảnh tranh vẽ / báo tường của từng lớp lên trực quan</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Nhấn <strong>📷 Chèn ảnh</strong> hoặc <strong>Sửa</strong> để tải ảnh tác phẩm của từng lớp <span class="sm:hidden text-emerald-700 font-semibold">(← vuốt ngang bảng →)</span></p>
             </div>
             <span id="admin-photo-stats" class="px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold">Đã có ảnh: 0/35 lớp</span>
           </div>
@@ -577,17 +603,17 @@
   </main>
 
   <!-- MODAL: XEM CHI TIẾT & BÌNH CHỌN -->
-  <div id="vote-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 no-print">
-    <div class="bg-white rounded-2xl max-w-xl w-full max-h-[92vh] overflow-y-auto shadow-2xl border border-emerald-100">
+  <div id="vote-modal" class="fixed inset-0 z-40 hidden bg-slate-900/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 no-print">
+    <div class="bg-white rounded-t-3xl sm:rounded-2xl max-w-xl w-full max-h-[92dvh] overflow-y-auto shadow-2xl border border-emerald-100">
       <div class="hero-gradient text-white p-4 sm:p-5 flex items-start justify-between gap-3 sticky top-0 z-10">
-        <div>
+        <div class="min-w-0">
           <div class="flex items-center gap-2">
             <span id="vm-lop" class="px-2.5 py-0.5 rounded-md bg-amber-400 text-emerald-950 font-black text-xs"></span>
             <span id="vm-hinhthuc" class="text-xs text-emerald-100 font-semibold"></span>
           </div>
-          <h3 id="vm-tentacpham" class="text-lg font-extrabold mt-1 leading-snug"></h3>
+          <h3 id="vm-tentacpham" class="text-base sm:text-lg font-extrabold mt-1 leading-snug"></h3>
         </div>
-        <button onclick="closeVoteModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold">✕</button>
+        <button onclick="closeVoteModal()" class="w-10 h-10 sm:w-8 sm:h-8 shrink-0 rounded-full bg-white/15 hover:bg-white/25 text-white flex items-center justify-center font-bold text-base sm:text-sm">✕</button>
       </div>
 
       <div class="p-4 sm:p-5 space-y-4">
@@ -617,7 +643,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Bạn là (tùy chọn)</label>
-              <select id="v-role" class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
+              <select id="v-role" class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none">
                 <option value="Học sinh">Học sinh</option>
                 <option value="Giáo viên / Cán bộ">Giáo viên / Cán bộ</option>
                 <option value="Phụ huynh học sinh">Phụ huynh học sinh</option>
@@ -627,24 +653,24 @@
             <div>
               <label class="block text-xs font-bold text-slate-700 mb-1">Lớp / Đơn vị / SĐT (tùy chọn)</label>
               <input type="text" id="v-contact" placeholder="VD: 10D1 hoặc 0987..."
-                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+                class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
             </div>
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên (tùy chọn)</label>
             <input type="text" id="v-name" placeholder="Nhập họ và tên của bạn..."
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
           </div>
 
           <div>
             <label class="block text-xs font-bold text-slate-700 mb-1">Lời nhắn / Cảm nhận (tùy chọn)</label>
             <input type="text" id="v-note" placeholder="Gửi lời chúc tới tập thể lớp..."
-              class="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
           </div>
 
           <button id="v-submit-btn" onclick="submitVoteAction()"
-            class="w-full py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-lg shadow-rose-600/20 transition">
+            class="w-full py-3.5 sm:py-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-sm shadow-lg shadow-rose-600/20 transition">
             ❤️ BÌNH CHỌN TÁC PHẨM NÀY
           </button>
         </div>
@@ -1314,7 +1340,7 @@
               <div class="flex items-center justify-between pt-2 border-t border-slate-100 gap-2">
                 <button type="button" onclick="directToggleVote('${escapeHtml(a.lop)}', event)"
                   title="${isVoted ? 'Nhấn lần nữa để bỏ chọn' : 'Nhấn để bình chọn trực tiếp'}"
-                  class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold transition select-none cursor-pointer ${
+                  class="inline-flex items-center justify-center gap-1.5 px-3 sm:px-3 py-2.5 sm:py-1.5 rounded-xl text-xs font-extrabold transition select-none cursor-pointer ${
                     isVoted
                       ? 'bg-rose-600 text-white shadow-sm hover:bg-rose-700'
                       : 'bg-rose-50 text-rose-600 border border-rose-200 hover:bg-rose-100'
@@ -1324,7 +1350,7 @@
                   ${isVoted ? '<span class="text-[10px] bg-white/20 px-1.5 py-0.5 rounded-md">✓</span>' : ''}
                 </button>
                 <button type="button" onclick="openVoteModal('${escapeHtml(a.lop)}')"
-                  class="px-3 py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200">
+                  class="px-3.5 sm:px-3 py-2.5 sm:py-1.5 rounded-xl text-xs font-bold transition bg-emerald-50 hover:bg-emerald-100 text-emerald-900 border border-emerald-200">
                   Xem chi tiết
                 </button>
               </div>
@@ -1576,6 +1602,10 @@
       document.getElementById('jf-comment').value = existing ? (existing.nhanXet || '') : '';
       syncRubric();
       renderJudgeClassList();
+      if (window.innerWidth < 1024) {
+        const panel = document.getElementById('judge-scoring-panel');
+        if (panel) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
     }
 
     function syncRubric() {
@@ -1644,22 +1674,53 @@
 
       if (!STATE.config.showLiveVotes) {
         podium.innerHTML = `<div class="col-span-full bg-amber-50 border border-amber-200 rounded-2xl p-6 text-center text-amber-900 font-bold text-sm">🔒 Ban Tổ Chức đang tạm ẩn số lượt bình chọn trực tuyến trước giờ công bố giải.</div>`;
+        const mobileWrap = document.getElementById('ranking-mobile-cards');
+        if (mobileWrap) mobileWrap.innerHTML = '';
         document.getElementById('ranking-tbody').innerHTML = '';
         return;
       }
 
       podium.innerHTML = displayed.slice(0, Math.min(3, topN)).map((a, idx) => `
-        <div class="${medals[idx].bg} rounded-2xl p-5 shadow-md flex flex-col justify-between gap-2">
+        <div class="${medals[idx].bg} rounded-2xl p-4 sm:p-5 shadow-md flex flex-col justify-between gap-2">
           <div class="text-xs font-extrabold tracking-wide opacity-90">${medals[idx].label}</div>
           <div>
-            <div class="text-2xl font-black">Lớp ${escapeHtml(a.lop)}</div>
+            <div class="text-xl sm:text-2xl font-black">Lớp ${escapeHtml(a.lop)}</div>
             <div class="text-xs opacity-90 line-clamp-2 mt-0.5">${escapeHtml(a.tentacpham || 'Đang cập nhật tên')}</div>
           </div>
-          <div class="text-lg font-black pt-2 border-t border-white/20">❤️ ${a.votes || 0} lượt bình chọn</div>
+          <div class="text-base sm:text-lg font-black pt-2 border-t border-white/20">❤️ ${a.votes || 0} lượt bình chọn</div>
         </div>
       `).join('');
 
       const votedList = getLocalVotedClasses();
+      const mobileWrap = document.getElementById('ranking-mobile-cards');
+      if (mobileWrap) {
+        mobileWrap.innerHTML = displayed.map((a, idx) => {
+          const isVoted = votedList.includes(a.lop);
+          return `
+          <div class="bg-white rounded-2xl p-3.5 shadow-sm border border-emerald-100 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="w-9 h-9 rounded-xl ${idx < 3 ? 'bg-emerald-800 text-white' : 'bg-slate-100 text-slate-700'} font-black text-sm flex items-center justify-center shrink-0">
+                #${idx + 1}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-1.5">
+                  <span class="font-extrabold text-sm text-emerald-950">Lớp ${escapeHtml(a.lop)}</span>
+                  <span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-bold">${escapeHtml(a.hinhthuc)}</span>
+                </div>
+                <div class="text-xs text-slate-600 truncate mt-0.5">${escapeHtml(a.tentacpham || '(Đang cập nhật)')}</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="directToggleVote('${escapeHtml(a.lop)}', event)"
+                class="inline-flex items-center gap-1 px-2.5 py-2 rounded-xl text-xs font-extrabold transition ${isVoted ? 'bg-rose-600 text-white' : 'bg-rose-50 text-rose-600 border border-rose-200'}">
+                ${isVoted ? '❤️' : '🤍'} ${a.votes || 0}
+              </button>
+              <button onclick="openVoteModal('${escapeHtml(a.lop)}')" class="px-2.5 py-2 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">Xem</button>
+            </div>
+          </div>`;
+        }).join('');
+      }
+
       document.getElementById('ranking-tbody').innerHTML = displayed.map((a, idx) => {
         const isVoted = votedList.includes(a.lop);
         return `
@@ -1744,29 +1805,37 @@
       if (btnToggle) btnToggle.textContent = STATE.showAdminJudgePins ? '🙈 Ẩn PIN' : '👁️ Hiện PIN';
 
       if (!STATE.adminJudges.length) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-5 text-center text-slate-400">Chưa có Giám khảo nào. Nhấn <strong>➕ Thêm Giám khảo</strong> để thêm mới.</td></tr>`;
+        tbody.innerHTML = `<tr class="block md:table-row"><td colspan="5" class="block md:table-cell py-5 text-center text-slate-400">Chưa có Giám khảo nào. Nhấn <strong>➕ Thêm BGK</strong> để thêm mới.</td></tr>`;
         return;
       }
 
       tbody.innerHTML = STATE.adminJudges.map((j, idx) => `
-        <tr class="hover:bg-emerald-50/40">
-          <td class="py-2 px-3 text-center font-bold text-slate-500">${idx + 1}</td>
-          <td class="py-2 px-3">
+        <tr class="block md:table-row bg-slate-50/70 md:bg-transparent hover:bg-emerald-50/40 rounded-xl md:rounded-none p-3 md:p-0 border md:border-0 border-slate-200">
+          <td class="flex md:table-cell items-center justify-between md:text-center pb-2 md:py-2 md:px-3 font-bold text-slate-600 md:text-slate-500">
+            <span class="md:hidden text-xs font-extrabold text-emerald-900">Giám khảo #${idx + 1}</span>
+            <span class="hidden md:inline">${idx + 1}</span>
+            <button type="button" onclick="removeJudgeRow(${idx})" title="Xóa Giám khảo này"
+              class="md:hidden px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">✕ Xóa</button>
+          </td>
+          <td class="block md:table-cell py-1 md:py-2 md:px-3">
+            <label class="md:hidden block text-[11px] font-bold text-slate-500 mb-0.5">Họ và tên Giám khảo</label>
             <input type="text" value="${escapeHtml(j.name)}" placeholder="Họ và tên Giám khảo..."
               onchange="updateAdminJudgeField(${idx}, 'name', this.value)"
-              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none font-bold text-slate-800" />
+              class="w-full px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-200 bg-white focus:border-emerald-600 focus:outline-none font-bold text-slate-800 text-base md:text-xs" />
           </td>
-          <td class="py-2 px-3">
+          <td class="block md:table-cell py-1 md:py-2 md:px-3">
+            <label class="md:hidden block text-[11px] font-bold text-slate-500 mb-0.5">Chức vụ / Vai trò</label>
             <input type="text" value="${escapeHtml(j.role)}" placeholder="Chức vụ / Đơn vị..."
               onchange="updateAdminJudgeField(${idx}, 'role', this.value)"
-              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none text-slate-700" />
+              class="w-full px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-200 bg-white focus:border-emerald-600 focus:outline-none text-slate-700 text-base md:text-xs" />
           </td>
-          <td class="py-2 px-3">
+          <td class="block md:table-cell py-1 md:py-2 md:px-3">
+            <label class="md:hidden block text-[11px] font-bold text-slate-500 mb-0.5">Mã PIN đăng nhập</label>
             <input type="${inputType}" value="${escapeHtml(j.pin)}" placeholder="Nhập mã PIN..."
               onchange="updateAdminJudgeField(${idx}, 'pin', this.value)"
-              class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 focus:border-emerald-600 focus:outline-none font-mono font-bold text-emerald-900" />
+              class="w-full px-2.5 py-2 md:py-1.5 rounded-lg border border-slate-200 bg-white focus:border-emerald-600 focus:outline-none font-mono font-bold text-emerald-900 text-base md:text-xs" />
           </td>
-          <td class="py-2 px-3 text-center">
+          <td class="hidden md:table-cell py-2 px-3 text-center">
             <button type="button" onclick="removeJudgeRow(${idx})" title="Xóa Giám khảo này"
               class="px-2.5 py-1 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold">✕</button>
           </td>
