@@ -1264,6 +1264,10 @@
       if (c.voteOpen === false) {
         return { open: false, code: 'MANUAL_CLOSED', message: 'Cổng bình chọn đang tạm đóng theo quyết định của Ban Tổ chức.' };
       }
+      // Trong chế độ TEST: mặc định luôn cho phép bình chọn thử dù bản Chính thức chưa tới ngày mở
+      if (STATE.appMode === 'TEST' && !c._testRespectSchedule) {
+        return { open: true, code: 'OPEN', message: 'Chế độ Test: Cổng bình chọn thử nghiệm đang mở.' };
+      }
       const now = Date.now();
       const sDt = parseVnLocalDt(c.voteStartAt);
       const eDt = parseVnLocalDt(c.voteEndAt);
@@ -1365,6 +1369,24 @@
       if (resetAll) {
         localStorage.removeItem('ttmx_test_scores');
         localStorage.removeItem('ttmx_test_voted_classes');
+      }
+      if (resetAll || !localStorage.getItem('ttmx_test_cfg')) {
+        const baseCfg = (tpl && tpl.config) ? tpl.config : STATE.config;
+        const testCfg = {
+          maxVotesPerUser: Math.min(35, Math.max(1, Number(baseCfg.maxVotesPerUser) || 5)),
+          rankingTopN: Math.min(35, Math.max(1, Number(baseCfg.rankingTopN) || 5)),
+          voteOpen: true,
+          effectiveVoteOpen: true,
+          voteStatusCode: 'OPEN',
+          voteStatusMessage: 'Chế độ Test: Cổng bình chọn thử nghiệm luôn mở!',
+          showLiveVotes: true,
+          voteStartAt: '',
+          voteEndAt: '',
+          appMode: 'TEST',
+          weightBgk: baseCfg.weightBgk || 0.7,
+          weightVote: baseCfg.weightVote || 0.3
+        };
+        localStorage.setItem('ttmx_test_cfg', JSON.stringify(testCfg));
       }
       if (tpl && Array.isArray(tpl.judges) && tpl.judges.length) {
         const defPin = atob('MjAyNg==');
@@ -1599,6 +1621,7 @@
         STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
         STATE.config.voteStartAt = s.voteStartAt || '';
         STATE.config.voteEndAt = s.voteEndAt || '';
+        if (STATE.appMode === 'TEST') STATE.config._testRespectSchedule = Boolean(s.voteStartAt || s.voteEndAt);
         localStorage.setItem(pfx + 'cfg', JSON.stringify(STATE.config));
         const st = getClientVoteStatus();
         STATE.config.effectiveVoteOpen = st.open;
@@ -3144,6 +3167,18 @@
       updateModeBannerUi();
       await loadPublicData();
       if (STATE.adminPin) {
+        const cfgMaxEl = document.getElementById('cfg-max-votes');
+        if (cfgMaxEl) cfgMaxEl.value = STATE.config.maxVotesPerUser || 5;
+        const cfgTopEl = document.getElementById('cfg-ranking-top-n');
+        if (cfgTopEl) cfgTopEl.value = STATE.config.rankingTopN || 5;
+        const cfgOpenEl = document.getElementById('cfg-vote-open');
+        if (cfgOpenEl) cfgOpenEl.checked = STATE.config.voteOpen !== false;
+        const cfgShowEl = document.getElementById('cfg-show-live-votes');
+        if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
+        const cfgStartEl = document.getElementById('cfg-vote-start');
+        if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
+        const cfgEndEl = document.getElementById('cfg-vote-end');
+        if (cfgEndEl) cfgEndEl.value = STATE.config.voteEndAt || '';
         await refreshAdminSummary();
         updateAdminPortalStatusUi();
       }
