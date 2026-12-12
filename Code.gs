@@ -240,7 +240,8 @@ function doPost(e) {
       uploadArtworkImage: uploadArtworkImage,
       updateBtcSettings: updateBtcSettings,
       getFullExportData: getFullExportData,
-      saveJudgesList: saveJudgesList
+      saveJudgesList: saveJudgesList,
+      adminAddVotes: adminAddVotes
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -1183,6 +1184,94 @@ function saveJudgesList(adminPin, judgesList) {
     judges: cleanList,
     message: 'Đã lưu ' + cleanList.length + ' thành viên Ban Giám Khảo vào Google Sheets!'
   };
+}
+
+/**
+ * Cho phép BTC cộng / điều chỉnh trực tiếp số phiếu bình chọn cho 1 lớp (hoạt động cả khi cổng đang đóng)
+ */
+function adminAddVotes(adminPin, lop, deltaCount, note) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ensureInitialized_();
+    const cfg = getConfig_();
+    if (String(adminPin).trim() !== cfg.adminPin) {
+      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+    }
+
+    const targetLop = String(lop || '').trim().toUpperCase();
+    const delta = Math.round(Number(deltaCount) || 0);
+    if (!targetLop || !delta || Math.abs(delta) > 500) {
+      return { ok: false, message: 'Vui lòng chọn lớp và nhập số phiếu hợp lệ (±1 đến ±500).' };
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const artSheet = ss.getSheetByName(SHEET_NAMES.ARTWORKS);
+    const artVals = artSheet.getDataRange().getValues();
+    let artExists = false;
+    for (let i = 1; i < artVals.length; i++) {
+      if (String(artVals[i][1] || '').trim().toUpperCase() === targetLop) {
+        artExists = true;
+        break;
+      }
+    }
+    if (!artExists) {
+      return { ok: false, message: 'Không tìm thấy lớp ' + targetLop };
+    }
+
+    const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
+    const now = new Date();
+    const cleanNote = String(note || 'BTC bổ sung phiếu').trim();
+
+    if (delta > 0) {
+      const batch = [];
+      const baseTs = Date.now();
+      for (let k = 0; k < delta; k++) {
+        const tk = 'btc_manual_' + baseTs + '_' + k;
+        batch.push([now, targetLop, 'Ban Tổ Chức (Bổ sung)', 'BTC', tk, tk, cleanNote]);
+      }
+      const startRow = voteSheet.getLastRow() + 1;
+      voteSheet.getRange(startRow, 1, batch.length, 7).setValues(batch);
+    } else {
+      let toRemove = Math.abs(delta);
+      const voteRows = voteSheet.getDataRange().getValues();
+      // Ưu tiên gỡ các phiếu BTC bổ sung gần nhất trước, sau đó mới tới phiếu thường nếu cần
+      const btcIndices = [];
+      const otherIndices = [];
+      for (let i = voteRows.length - 1; i >= 1; i--) {
+        if (String(voteRows[i][1] || '').trim().toUpperCase() !== targetLop) continue;
+        const tk = String(voteRows[i][5] || '').trim();
+        if (tk.indexOf('btc_manual_') === 0) btcIndices.push(i + 1);
+        else otherIndices.push(i + 1);
+      }
+      const removeList = btcIndices.concat(otherIndices).slice(0, toRemove).sort((a, b) => b - a);
+      for (let j = 0; j < removeList.length; j++) {
+        voteSheet.deleteRow(removeList[j]);
+      }
+    }
+
+    recalculateTotals_();
+
+    // Đọc lại tổng phiếu mới nhất của lớp
+    const refreshedArt = artSheet.getDataRange().getValues();
+    let newVotes = 0;
+    for (let i = 1; i < refreshedArt.length; i++) {
+      if (String(refreshedArt[i][1] || '').trim().toUpperCase() === targetLop) {
+        newVotes = Number(refreshedArt[i][8]) || 0;
+        break;
+      }
+    }
+
+    return {
+      ok: true,
+      lop: targetLop,
+      delta: delta,
+      newVotes: newVotes,
+      message: (delta > 0 ? ('Đã thêm +' + delta) : ('Đã giảm ' + delta)) + ' phiếu cho lớp ' + targetLop + ' (Hiện tại: ' + newVotes + ' phiếu).'
+    };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /**
