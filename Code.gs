@@ -276,7 +276,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['Tham_So', 'Gia_Tri', 'Mo_Ta']);
     cfgSheet.appendRow(['VOTE_OPEN', 'TRUE', 'Mở bình chọn online (TRUE/FALSE)']);
     cfgSheet.appendRow(['SHOW_LIVE_VOTES', 'TRUE', 'Hiển thị công khai số lượt bình chọn (TRUE/FALSE)']);
-    cfgSheet.appendRow(['MAX_VOTES_PER_USER', 3, 'Số tác phẩm tối đa mỗi người được bình chọn']);
+    cfgSheet.appendRow(['MAX_VOTES_PER_USER', 5, 'Số tác phẩm tối đa mỗi người được bình chọn']);
     cfgSheet.appendRow(['WEIGHT_BGK', 0.7, 'Tỷ trọng điểm Ban Giám Khảo (0.7 = 70%)']);
     cfgSheet.appendRow(['WEIGHT_VOTE', 0.3, 'Tỷ trọng điểm Bình chọn online (0.3 = 30%)']);
     cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
@@ -419,7 +419,7 @@ function getConfig_() {
   const result = {
     voteOpen: String(cfg.VOTE_OPEN).toUpperCase() !== 'FALSE',
     showLiveVotes: String(cfg.SHOW_LIVE_VOTES).toUpperCase() !== 'FALSE',
-    maxVotesPerUser: Number(cfg.MAX_VOTES_PER_USER) || 3,
+    maxVotesPerUser: Number(cfg.MAX_VOTES_PER_USER) || 5,
     weightBgk: Number(cfg.WEIGHT_BGK) || 0.7,
     weightVote: Number(cfg.WEIGHT_VOTE) || 0.3,
     adminPin: String(cfg.ADMIN_PIN || '686868').trim(),
@@ -540,7 +540,7 @@ function toggleVote(payload) {
       return { ok: false, message: 'Không xác định được mã thiết bị điện thoại. Vui lòng bật Cookie/Bộ nhớ trình duyệt.' };
     }
 
-    const maxVotes = Math.min(35, Math.max(1, Math.round(Number(cfg.maxVotesPerUser) || 3)));
+    const maxVotes = Math.min(35, Math.max(1, Math.round(Number(cfg.maxVotesPerUser) || 5)));
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
     const voteRows = voteSheet.getDataRange().getValues();
@@ -581,7 +581,7 @@ function toggleVote(payload) {
       };
     }
 
-    // Ấn lần 1: Mỗi điện thoại tối đa 3 phiếu cho 3 tác phẩm
+    // Ấn lần 1: Mỗi điện thoại tối đa N (mặc định 5) phiếu cho N tác phẩm
     if (votedClasses.length >= maxVotes) {
       return {
         ok: false,
@@ -1011,7 +1011,7 @@ function updateBtcSettings(adminPin, settings) {
     return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
   }
 
-  const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 3)));
+  const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 5)));
   const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(settings.rankingTopN) || 5)));
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
@@ -1380,7 +1380,8 @@ function setupOfficialConfig2026() {
   const rows = cfgSheet.getDataRange().getValues();
   const targets = {
     ADMIN_PIN: '686868',
-    RANKING_TOP_N: 5
+    RANKING_TOP_N: 5,
+    MAX_VOTES_PER_USER: 5
   };
   Object.keys(targets).forEach(key => {
     let found = false;
