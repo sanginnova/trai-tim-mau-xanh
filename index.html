@@ -275,8 +275,8 @@
                 <h3 id="jf-tentacpham" class="text-lg font-extrabold text-slate-900 mt-1.5"></h3>
               </div>
               <div class="text-left sm:text-right">
-                <div class="text-xs text-slate-500">Tổng điểm tạm tính</div>
-                <div class="text-3xl font-black text-emerald-800"><span id="jf-total">0</span><span class="text-base font-bold text-slate-400">/100</span></div>
+                <div class="text-xs text-slate-500">Tổng điểm tạm tính (4 tiêu chí)</div>
+                <div class="text-3xl font-black text-emerald-800"><span id="jf-total">0</span><span class="text-base font-bold text-slate-400">/90</span></div>
               </div>
             </div>
 
@@ -304,7 +304,7 @@
               <div id="jf-tomtat" class="max-h-64 sm:max-h-80 overflow-y-auto bg-[#fcfdfb] rounded-2xl p-4 sm:p-5 border border-emerald-200/80 shadow-inner"></div>
             </div>
 
-            <!-- 5 Criteria -->
+            <!-- 4 Criteria (Đã bỏ TC5 Tính tập thể lớp & Tiến độ nộp bài) -->
             <div class="space-y-4">
               <!-- TC1 -->
               <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
@@ -337,14 +337,6 @@
                   <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc4">12</span> / 15đ</span>
                 </div>
                 <input type="range" id="rng-tc4" min="0" max="15" step="0.5" value="12" oninput="syncRubric()" class="w-full" />
-              </div>
-              <!-- TC5 -->
-              <div class="p-3.5 rounded-xl border border-slate-200 bg-slate-50/60">
-                <div class="flex justify-between items-center mb-1.5">
-                  <label class="text-sm font-bold text-slate-800">5. Tính tập thể lớp & Tiến độ nộp bài</label>
-                  <span class="text-sm font-extrabold text-emerald-800"><span id="val-tc5">8</span> / 10đ</span>
-                </div>
-                <input type="range" id="rng-tc5" min="0" max="10" step="0.5" value="8" oninput="syncRubric()" class="w-full" />
               </div>
             </div>
 
@@ -1530,10 +1522,10 @@
         const p = args[0];
         const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
         if (!allScores[p.judgeName]) allScores[p.judgeName] = {};
-        const tong = Number(p.tc1) + Number(p.tc2) + Number(p.tc3) + Number(p.tc4) + Number(p.tc5);
-        allScores[p.judgeName][p.lop] = { ...p, tong };
+        const tong = Number(p.tc1) + Number(p.tc2) + Number(p.tc3) + Number(p.tc4);
+        allScores[p.judgeName][p.lop] = { ...p, tc5: 0, tong };
         localStorage.setItem(pfx + 'scores', JSON.stringify(allScores));
-        return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/100 điểm - ${STATE.appMode === 'TEST' ? 'Chế độ Test' : 'Demo'}).`, saved: allScores[p.judgeName][p.lop] };
+        return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/90 điểm - ${STATE.appMode === 'TEST' ? 'Chế độ Test' : 'Demo'}).`, saved: allScores[p.judgeName][p.lop] };
       }
       if (fnName === 'getAdminSummary') {
         if (String(args[0] || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
@@ -1545,8 +1537,9 @@
           let sum = 0, cnt = 0;
           Object.values(allScores).forEach(jMap => { if (jMap[a.lop]) { sum += jMap[a.lop].tong; cnt++; } });
           const bgkAvg = cnt ? Math.round((sum / cnt) * 100) / 100 : 0;
+          const bgkScaled = bgkAvg > 0 ? Math.min(100, (bgkAvg / 90) * 100) : 0;
           const voteScaled = ((a.votes || 0) / maxV) * 100;
-          const finalScore = Math.round((bgkAvg * 0.7 + voteScaled * 0.3) * 100) / 100;
+          const finalScore = Math.round((bgkScaled * 0.7 + voteScaled * 0.3) * 100) / 100;
           return { ...a, judgeCount: cnt, bgkAvg, finalScore };
         });
         return { ok: true, rows, judges: getMockJudges_() };
@@ -2255,7 +2248,6 @@
       document.getElementById('rng-tc2').value = existing ? existing.tc2 : 20;
       document.getElementById('rng-tc3').value = existing ? existing.tc3 : 16;
       document.getElementById('rng-tc4').value = existing ? existing.tc4 : 12;
-      document.getElementById('rng-tc5').value = existing ? existing.tc5 : 8;
       document.getElementById('jf-comment').value = existing ? (existing.nhanXet || '') : '';
       syncRubric();
       renderJudgeClassList();
@@ -2267,7 +2259,7 @@
 
     function syncRubric() {
       let sum = 0;
-      [1, 2, 3, 4, 5].forEach(i => {
+      [1, 2, 3, 4].forEach(i => {
         const v = Number(document.getElementById('rng-tc' + i).value) || 0;
         document.getElementById('val-tc' + i).textContent = v;
         sum += v;
@@ -2285,7 +2277,7 @@
         tc2: Number(document.getElementById('rng-tc2').value),
         tc3: Number(document.getElementById('rng-tc3').value),
         tc4: Number(document.getElementById('rng-tc4').value),
-        tc5: Number(document.getElementById('rng-tc5').value),
+        tc5: 0,
         nhanXet: document.getElementById('jf-comment').value.trim()
       };
       try {
@@ -3340,7 +3332,8 @@
               'Hình thức': r.hinhthuc,
               'Tên tác phẩm': r.tentacpham || '',
               'Số BGK chấm': r.judgeCount,
-              'Điểm TB BGK (100đ)': r.bgkAvg,
+              'Điểm TB BGK (90đ)': r.bgkAvg,
+              'Điểm BGK quy đổi (100đ)': r.bgkAvg > 0 ? Math.round((r.bgkAvg / 90) * 10000) / 100 : 0,
               'Lượt bình chọn QR': r.votes,
               'Điểm QR quy đổi (100đ)': voteScaled,
               [`Điểm Tổng hợp (${Math.round(wBgk * 100)}% BGK + ${Math.round(wVote * 100)}% QR)`]: r.finalScore,
@@ -3350,7 +3343,7 @@
           const ws1 = XLSX.utils.json_to_sheet(s1Data);
           ws1['!cols'] = [
             { wch: 6 }, { wch: 6 }, { wch: 8 }, { wch: 6 }, { wch: 15 }, { wch: 42 },
-            { wch: 13 }, { wch: 18 }, { wch: 17 }, { wch: 22 }, { wch: 30 }, { wch: 36 }
+            { wch: 13 }, { wch: 18 }, { wch: 20 }, { wch: 17 }, { wch: 22 }, { wch: 30 }, { wch: 36 }
           ];
           XLSX.utils.book_append_sheet(wb, ws1, 'Bang_Tong_Hop');
 
@@ -3364,14 +3357,13 @@
             'TC2 (25đ)': j.tc2,
             'TC3 (20đ)': j.tc3,
             'TC4 (15đ)': j.tc4,
-            'TC5 (10đ)': j.tc5,
-            'Tổng điểm (100đ)': j.tong,
+            'Tổng điểm (90đ)': j.tong,
             'Nhận xét': j.nhanXet || ''
           }));
           const ws2 = XLSX.utils.json_to_sheet(s2Data.length ? s2Data : [{ 'Ghi chú': 'Chưa có giám khảo nào chấm điểm' }]);
           ws2['!cols'] = [
             { wch: 6 }, { wch: 20 }, { wch: 24 }, { wch: 8 },
-            { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 36 }
+            { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 36 }
           ];
           XLSX.utils.book_append_sheet(wb, ws2, 'Chi_Tiet_Diem_BGK');
 

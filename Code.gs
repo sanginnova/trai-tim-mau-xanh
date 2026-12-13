@@ -687,8 +687,8 @@ function submitJudgeScore(payload) {
     const tc2 = Math.min(25, Math.max(0, Number(payload.tc2) || 0));
     const tc3 = Math.min(20, Math.max(0, Number(payload.tc3) || 0));
     const tc4 = Math.min(15, Math.max(0, Number(payload.tc4) || 0));
-    const tc5 = Math.min(10, Math.max(0, Number(payload.tc5) || 0));
-    const tong = tc1 + tc2 + tc3 + tc4 + tc5;
+    const tc5 = 0; // Đã bỏ tiêu chí Tính tập thể & Tiến độ (chấm trên 4 tiêu chí / 90đ)
+    const tong = tc1 + tc2 + tc3 + tc4;
     const nhanXet = String(payload.nhanXet || '').trim();
 
     const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -715,7 +715,7 @@ function submitJudgeScore(payload) {
 
     return {
       ok: true,
-      message: 'Đã lưu điểm lớp ' + lop + ' (' + tong + '/100 điểm).',
+      message: 'Đã lưu điểm lớp ' + lop + ' (' + tong + '/90 điểm).',
       saved: { lop: lop, tc1: tc1, tc2: tc2, tc3: tc3, tc4: tc4, tc5: tc5, tong: tong, nhanXet: nhanXet }
     };
   } finally {
@@ -764,8 +764,9 @@ function recalculateTotals_() {
     const vCount = voteCounts[lop] || 0;
     const sCnt = scoreCounts[lop] || 0;
     const bgkAvg = sCnt > 0 ? Math.round((scoreSums[lop] / sCnt) * 100) / 100 : 0;
+    const bgkScaled = bgkAvg > 0 ? Math.min(100, (bgkAvg / 90) * 100) : 0;
     const voteScaled = maxVotes > 0 ? (vCount / maxVotes) * 100 : 0;
-    const finalScore = Math.round((bgkAvg * cfg.weightBgk + voteScaled * cfg.weightVote) * 100) / 100;
+    const finalScore = Math.round((bgkScaled * cfg.weightBgk + voteScaled * cfg.weightVote) * 100) / 100;
     updates.push([vCount, bgkAvg, finalScore]);
   }
 
