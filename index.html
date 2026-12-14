@@ -1805,8 +1805,8 @@
         // Tách các mục đánh số (1. Ý nghĩa / 2. Giới thiệu / I. Chủ đề) nếu bị viết dính liền đoạn
         .replace(/([.!?:…”"»)\]]|[a-zà-ỹ])\s+(\d{1,2}\s*[\.\)]\s*[A-ZÀ-Ỹ][^\n]{1,})/g, '$1\n$2')
         .replace(/([.!?:…”"»)\]]|[a-zà-ỹ])\s+([IVX]+\.\s+[A-ZÀ-Ỹ][^\n]{1,})/g, '$1\n$2')
-        // Tách các nhãn thông tin chung bị viết dính trên 1 dòng
-        .replace(/([^\n])\s+((?:Tên\s+(?:tác\s+phẩm|ý\s+tưởng)|Chủ\s+đề|Giới\s+thiệu|Ý\s+nghĩa|Ý\s+tưởng|Thông\s+điệp|Đơn\s+vị(?:\s+thực\s+hiện)?|Giáo\s+viên\s+chủ\s+nhiệm|GVCN|HS\s+thực\s+hiện|Học\s+sinh\s+tham\s+gia|Bài\s+thuyết\s+minh)\s*:)/g, '$1\n$2');
+        // Tách các nhãn thông tin chung bị viết dính trên 1 dòng (tránh cắt giữa "1." và "Ý nghĩa:")
+        .replace(/([^\n\d.\)])\s+((?:Tên\s+(?:tác\s+phẩm|ý\s+tưởng)|Chủ\s+đề|Giới\s+thiệu|Ý\s+nghĩa|Ý\s+tưởng|Thông\s+điệp|Đơn\s+vị(?:\s+thực\s+hiện)?|Giáo\s+viên\s+chủ\s+nhiệm|GVCN|HS\s+thực\s+hiện|Học\s+sinh\s+tham\s+gia|Bài\s+thuyết\s+minh)\s*:)/g, '$1\n$2');
 
       // Mọi lần bấm Enter (\n đơn hoặc kép) đều xuống dòng thành một đoạn/mục riêng biệt
       const blocks = prepared
