@@ -2285,9 +2285,27 @@
       if (hoTen) localStorage.setItem('ttmx_u_name', hoTen);
       if (donViSdt) localStorage.setItem('ttmx_u_contact', donViSdt);
 
+      const prevVoted = getLocalVotedClasses();
+      const art = STATE.artworks.find(x => x.lop === lop);
+      const prevVotes = art ? art.votes : null;
+      const optimisticVoted = prevVoted.includes(lop)
+        ? prevVoted.filter(c => c !== lop)
+        : prevVoted.concat([lop]);
+
+      // Optimistic UI: Phản hồi ngay lập tức ở 0ms, đồng bộ lại khi máy chủ trả lời
+      setLocalVotedClasses(optimisticVoted);
+      if (art && typeof art.votes === 'number') {
+        art.votes = Math.max(0, art.votes + (isVoted ? -1 : 1));
+      }
+      renderGallery();
+      renderRanking();
+      const badgeEl = document.getElementById('vm-votes-badge');
+      if (badgeEl && art && art.votes !== null) {
+        badgeEl.textContent = `❤️ ${art.votes} lượt bình chọn`;
+      }
       const btn = document.getElementById('v-submit-btn');
       btn.disabled = true;
-      btn.textContent = 'Đang xử lý...';
+      btn.textContent = isVoted ? '⚡ Đang bỏ chọn...' : '⚡ Đang lưu nhanh...';
       STATE.votingLops.add(lop);
 
       try {
@@ -2302,12 +2320,15 @@
           dwellMs: Date.now() - PAGE_LOADED_AT
         });
         if (!res.ok) {
+          setLocalVotedClasses(prevVoted);
+          if (art && prevVotes !== null) art.votes = prevVotes;
+          renderGallery();
+          renderRanking();
           showToast(res.message, 'error');
           openVoteModal(lop);
           return;
         }
         setLocalVotedClasses(res.votedClasses || []);
-        const art = STATE.artworks.find(x => x.lop === lop);
         if (art && art.votes !== null && typeof res.newVotes === 'number') {
           art.votes = res.newVotes;
         }
@@ -2316,6 +2337,10 @@
         renderRanking();
         openVoteModal(lop);
       } catch (err) {
+        setLocalVotedClasses(prevVoted);
+        if (art && prevVotes !== null) art.votes = prevVotes;
+        renderGallery();
+        renderRanking();
         showToast('Lỗi kết nối: ' + err.message, 'error');
         openVoteModal(lop);
       } finally {

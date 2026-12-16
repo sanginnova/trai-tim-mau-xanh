@@ -363,6 +363,61 @@ function verifyAdminPin_(adminPin) {
   return null;
 }
 
+function ensureInitializedFast_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    if (cache.get('TTMX_INIT_OK') === '1') return;
+    ensureInitialized_();
+    cache.put('TTMX_INIT_OK', '1', 21600);
+  } catch (e) {
+    ensureInitialized_();
+  }
+}
+
+function invalidateConfigCache_() {
+  try {
+    const cache = CacheService.getScriptCache();
+    cache.remove('TTMX_CFG_V1');
+    cache.remove('TTMX_PUBLIC_DASH_V1');
+  } catch (e) {}
+}
+
+function invalidatePublicCache_() {
+  try {
+    CacheService.getScriptCache().remove('TTMX_PUBLIC_DASH_V1');
+  } catch (e) {}
+}
+
+function updateArtworkVoteTotalsFast_(ss, cfg, voteCounts) {
+  const artSheet = ss.getSheetByName(SHEET_NAMES.ARTWORKS);
+  const artLastRow = artSheet.getLastRow();
+  if (artLastRow < 2) return;
+  const n = artLastRow - 1;
+  const lops = artSheet.getRange(2, 2, n, 1).getValues();
+  const bgkAvgs = artSheet.getRange(2, 10, n, 1).getValues();
+
+  let maxVotes = 0;
+  Object.keys(voteCounts).forEach(k => {
+    if (voteCounts[k] > maxVotes) maxVotes = voteCounts[k];
+  });
+
+  const updates = [];
+  for (let i = 0; i < n; i++) {
+    const lop = String(lops[i][0] || '').trim().toUpperCase();
+    const vCount = voteCounts[lop] || 0;
+    const bgkAvg = Number(bgkAvgs[i][0]) || 0;
+    const bgkScaled = bgkAvg > 0 ? Math.min(100, (bgkAvg / 90) * 100) : 0;
+    const voteScaled = maxVotes > 0 ? (vCount / maxVotes) * 100 : 0;
+    const finalScore = Math.round((bgkScaled * cfg.weightBgk + voteScaled * cfg.weightVote) * 100) / 100;
+    updates.push([vCount, bgkAvg, finalScore]);
+  }
+
+  if (updates.length > 0) {
+    artSheet.getRange(2, 9, updates.length, 3).setValues(updates);
+  }
+  invalidatePublicCache_();
+}
+
 function adminRotatePin(currentPin, newPin) {
   ensureInitialized_();
   const err = verifyAdminPin_(currentPin);
@@ -386,19 +441,33 @@ function adminRotatePin(currentPin, newPin) {
     cfgSheet.appendRow(['ADMIN_PIN', nextPin, 'Mã PIN Ban Tổ Chức']);
     cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
   }
+  invalidateConfigCache_();
   return { ok: true, message: 'Đã đổi mã PIN Ban Tổ Chức thành công!' };
 }
 
 function getConfig_() {
-  const ss = SpreadsheetApp.getActiveSpreadsheet();
-  const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
-  const values = cfgSheet.getDataRange().getValues();
-  const cfg = {};
-  for (let i = 1; i < values.length; i++) {
-    const k = String(values[i][0]).trim();
-    const v = values[i][1];
-    if (k) cfg[k] = v;
+  const cache = CacheService.getScriptCache();
+  let cfg = null;
+  try {
+    const cachedStr = cache.get('TTMX_CFG_V1');
+    if (cachedStr) cfg = JSON.parse(cachedStr);
+  } catch (e) {}
+
+  if (!cfg) {
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+    const values = cfgSheet.getDataRange().getValues();
+    cfg = {};
+    for (let i = 1; i < values.length; i++) {
+      const k = String(values[i][0]).trim();
+      const v = values[i][1];
+      if (k) cfg[k] = v;
+    }
+    try {
+      cache.put('TTMX_CFG_V1', JSON.stringify(cfg), 60);
+    } catch (e) {}
   }
+
   const result = {
     voteOpen: String(cfg.VOTE_OPEN).toUpperCase() !== 'FALSE',
     showLiveVotes: String(cfg.SHOW_LIVE_VOTES).toUpperCase() !== 'FALSE',
@@ -423,49 +492,81 @@ function getConfig_() {
  * Tải dữ liệu khởi tạo cho Web App (Public data: không trả về PIN hay danh sách SĐT người bình chọn)
  */
 function getPublicDashboardData(deviceToken) {
-  ensureInitialized_();
+  ensureInitializedFast_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfg = getConfig_();
+  const cache = CacheService.getScriptCache();
 
-  const artRows = ss.getSheetByName(SHEET_NAMES.ARTWORKS).getDataRange().getValues();
-  const artworks = [];
-  for (let i = 1; i < artRows.length; i++) {
-    const r = artRows[i];
-    if (!r[1]) continue;
-    artworks.push({
-      stt: Number(r[0]),
-      lop: String(r[1]).trim(),
-      khoi: String(r[2]).trim(),
-      hinhthuc: String(r[3]).trim(),
-      tentacpham: String(r[4] || '').trim(),
-      tomtat: String(r[5] || '').trim(),
-      linkAnh: normalizeDriveImageUrl_(String(r[6] || '').trim()),
-      linkThuyetMinh: String(r[7] || '').trim(),
-      votes: cfg.showLiveVotes ? (Number(r[8]) || 0) : null
-    });
-  }
+  let baseData = null;
+  try {
+    const cachedDash = cache.get('TTMX_PUBLIC_DASH_V1');
+    if (cachedDash) baseData = JSON.parse(cachedDash);
+  } catch (e) {}
 
-  const judgeRows = ss.getSheetByName(SHEET_NAMES.JUDGES).getDataRange().getValues();
-  const judges = [];
-  for (let i = 1; i < judgeRows.length; i++) {
-    if (judgeRows[i][1]) {
-      judges.push({
-        name: String(judgeRows[i][1]).trim(),
-        role: String(judgeRows[i][2] || 'BGK').trim()
+  if (!baseData) {
+    const artRows = ss.getSheetByName(SHEET_NAMES.ARTWORKS).getDataRange().getValues();
+    const artworksRaw = [];
+    for (let i = 1; i < artRows.length; i++) {
+      const r = artRows[i];
+      if (!r[1]) continue;
+      artworksRaw.push({
+        stt: Number(r[0]),
+        lop: String(r[1]).trim(),
+        khoi: String(r[2]).trim(),
+        hinhthuc: String(r[3]).trim(),
+        tentacpham: String(r[4] || '').trim(),
+        tomtat: String(r[5] || '').trim(),
+        linkAnh: normalizeDriveImageUrl_(String(r[6] || '').trim()),
+        linkThuyetMinh: String(r[7] || '').trim(),
+        votesRaw: Number(r[8]) || 0
       });
     }
+
+    const judgeRows = ss.getSheetByName(SHEET_NAMES.JUDGES).getDataRange().getValues();
+    const judges = [];
+    for (let i = 1; i < judgeRows.length; i++) {
+      if (judgeRows[i][1]) {
+        judges.push({
+          name: String(judgeRows[i][1]).trim(),
+          role: String(judgeRows[i][2] || 'BGK').trim()
+        });
+      }
+    }
+    baseData = { artworksRaw: artworksRaw, judges: judges };
+    try {
+      const serialized = JSON.stringify(baseData);
+      if (serialized.length < 95000) {
+        cache.put('TTMX_PUBLIC_DASH_V1', serialized, 30);
+      }
+    } catch (e) {}
   }
 
-  // Đồng bộ các tác phẩm thiết bị này đã bình chọn từ Sheet Binh_Chon
+  const artworks = baseData.artworksRaw.map(a => ({
+    stt: a.stt,
+    lop: a.lop,
+    khoi: a.khoi,
+    hinhthuc: a.hinhthuc,
+    tentacpham: a.tentacpham,
+    tomtat: a.tomtat,
+    linkAnh: a.linkAnh,
+    linkThuyetMinh: a.linkThuyetMinh,
+    votes: cfg.showLiveVotes ? a.votesRaw : null
+  }));
+
+  // Đồng bộ các tác phẩm thiết bị này đã bình chọn từ Sheet Binh_Chon (chỉ đọc cột B..F)
   const myVotedClasses = [];
   const cleanToken = String(deviceToken || '').trim();
   if (cleanToken) {
-    const voteRows = ss.getSheetByName(SHEET_NAMES.VOTES).getDataRange().getValues();
-    for (let i = 1; i < voteRows.length; i++) {
-      if (String(voteRows[i][5] || '').trim() === cleanToken) {
-        const vLop = String(voteRows[i][1] || '').trim().toUpperCase();
-        if (vLop && myVotedClasses.indexOf(vLop) === -1) {
-          myVotedClasses.push(vLop);
+    const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
+    const lastVoteRow = voteSheet.getLastRow();
+    if (lastVoteRow >= 2) {
+      const voteCols = voteSheet.getRange(2, 2, lastVoteRow - 1, 5).getValues();
+      for (let i = 0; i < voteCols.length; i++) {
+        if (String(voteCols[i][4] || '').trim() === cleanToken) {
+          const vLop = String(voteCols[i][0] || '').trim().toUpperCase();
+          if (vLop && myVotedClasses.indexOf(vLop) === -1) {
+            myVotedClasses.push(vLop);
+          }
         }
       }
     }
@@ -489,7 +590,7 @@ function getPublicDashboardData(deviceToken) {
       weightVote: cfg.weightVote
     },
     artworks: artworks,
-    judges: judges,
+    judges: baseData.judges,
     myVotedClasses: myVotedClasses,
     driveFolderUrl: 'https://drive.google.com/drive/folders/' + DRIVE_FOLDER_ID
   };
@@ -511,7 +612,7 @@ function toggleVote(payload) {
   const lock = LockService.getScriptLock();
   lock.waitLock(10000);
   try {
-    ensureInitialized_();
+    ensureInitializedFast_();
     const cfg = getConfig_();
     if (!cfg.effectiveVoteOpen) {
       return { ok: false, message: cfg.voteStatusMessage || 'Cổng bình chọn hiện đang đóng.' };
@@ -536,7 +637,8 @@ function toggleVote(payload) {
     const maxVotes = Math.min(35, Math.max(1, Math.round(Number(cfg.maxVotesPerUser) || 5)));
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
-    const voteRows = voteSheet.getDataRange().getValues();
+    const lastVoteRow = voteSheet.getLastRow();
+    const voteRows = lastVoteRow >= 2 ? voteSheet.getRange(2, 1, lastVoteRow - 1, 8).getValues() : [];
     const nowMs = Date.now();
     const window20mMs = 20 * 60 * 1000;
 
@@ -547,9 +649,11 @@ function toggleVote(payload) {
     let totalLopVotes = 0;
     let fpSameLop20m = 0;
     let fpTotal20m = 0;
+    const voteCounts = {};
 
-    for (let i = 1; i < voteRows.length; i++) {
-      const rLop = String(voteRows[i][1]).trim().toUpperCase();
+    for (let i = 0; i < voteRows.length; i++) {
+      const rLop = String(voteRows[i][1] || '').trim().toUpperCase();
+      if (rLop) voteCounts[rLop] = (voteCounts[rLop] || 0) + 1;
       if (rLop === lop) totalLopVotes++;
 
       const rToken = String(voteRows[i][5] || '').trim();
@@ -558,7 +662,7 @@ function toggleVote(payload) {
           votedClassesByToken.push(rLop);
         }
         if (rLop === lop) {
-          matchedRowIdx = i + 1; // 1-based sheet row
+          matchedRowIdx = i + 2; // 1-based sheet row (row 2 = index 0)
         }
       }
 
@@ -589,7 +693,8 @@ function toggleVote(payload) {
     // Ấn lần 2 trên chính thiết bị đã vote: Bỏ bình chọn
     if (matchedRowIdx > 0) {
       voteSheet.deleteRow(matchedRowIdx);
-      recalculateTotals_();
+      voteCounts[lop] = Math.max(0, (voteCounts[lop] || 1) - 1);
+      updateArtworkVoteTotalsFast_(ss, cfg, voteCounts);
       const remaining = votedClassesByToken.filter(c => c !== lop);
       return {
         ok: true,
@@ -664,8 +769,8 @@ function toggleVote(payload) {
       };
     }
 
-    const storedContact = (cfg.requireUniquePhone && cleanPhone) ? cleanPhone : (donViSdt || deviceToken);
-    voteSheet.appendRow([
+    const storedContact = (cfg.requireUniquePhone && cleanPhone) ? ("'" + cleanPhone) : (donViSdt || deviceToken);
+    voteSheet.getRange(lastVoteRow + 1, 1, 1, 8).setValues([[
       new Date(),
       lop,
       vaiTro,
@@ -674,13 +779,10 @@ function toggleVote(payload) {
       deviceToken,
       String(payload.ghiChu || '').trim(),
       fpHash
-    ]);
-    if (cfg.requireUniquePhone && cleanPhone) {
-      const lastRow = voteSheet.getLastRow();
-      voteSheet.getRange(lastRow, 5).setNumberFormat('@').setValue(cleanPhone);
-    }
+    ]]);
 
-    recalculateTotals_();
+    voteCounts[lop] = (voteCounts[lop] || 0) + 1;
+    updateArtworkVoteTotalsFast_(ss, cfg, voteCounts);
     const updatedTokenList = votedClassesByToken.concat([lop]);
     const updatedTotalUsed = combinedSet.concat([lop]);
 
@@ -869,6 +971,7 @@ function recalculateTotals_() {
   if (updates.length > 0) {
     artSheet.getRange(2, 9, updates.length, 3).setValues(updates);
   }
+  invalidatePublicCache_();
 }
 
 /**
@@ -997,6 +1100,7 @@ function syncDrivePresentations(adminPin) {
   }
 
   const imported = applyOfficialPresentations_(false);
+  invalidatePublicCache_();
 
   return {
     ok: true,
@@ -1024,6 +1128,7 @@ function updateArtworkMeta(adminPin, item) {
       if (item.tomtat !== undefined) artSheet.getRange(i + 1, 6).setValue(String(item.tomtat).trim());
       if (item.linkAnh !== undefined) artSheet.getRange(i + 1, 7).setValue(normalizeDriveImageUrl_(String(item.linkAnh).trim()));
       if (item.linkThuyetMinh !== undefined) artSheet.getRange(i + 1, 8).setValue(String(item.linkThuyetMinh).trim());
+      invalidatePublicCache_();
       return { ok: true, message: 'Đã cập nhật thông tin lớp ' + lop + '.' };
     }
   }
@@ -1081,6 +1186,7 @@ function uploadArtworkImage(adminPin, lop, base64Data, mimeType, fileName) {
   for (let i = 1; i < artVals.length; i++) {
     if (String(artVals[i][1]).trim().toUpperCase() === targetLop) {
       artSheet.getRange(i + 1, 7).setValue(imageUrl);
+      invalidatePublicCache_();
       return {
         ok: true,
         lop: targetLop,
@@ -1149,6 +1255,7 @@ function updateBtcSettings(adminPin, settings) {
     }
   });
 
+  invalidateConfigCache_();
   const newCfg = getConfig_();
   return {
     ok: true,
@@ -1276,6 +1383,7 @@ function saveJudgesList(adminPin, judgesList) {
   const range = judgeSheet.getRange(2, 1, rows.length, 4);
   judgeSheet.getRange(2, 4, rows.length, 1).setNumberFormat('@');
   range.setValues(rows);
+  invalidatePublicCache_();
 
   return {
     ok: true,
