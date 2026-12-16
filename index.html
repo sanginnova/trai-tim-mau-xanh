@@ -1394,7 +1394,7 @@
         localStorage.setItem('ttmx_test_cfg', JSON.stringify(testCfg));
       }
       if (tpl && Array.isArray(tpl.judges) && tpl.judges.length) {
-        const defPin = atob('MjAyNg==');
+        const defPin = 'TEST_BGK';
         const existingJ = JSON.parse(localStorage.getItem('ttmx_test_judges') || '[]');
         const pinMap = {};
         existingJ.forEach(j => { if (j.name && j.pin) pinMap[j.name] = j.pin; });
@@ -1438,7 +1438,7 @@
 
     function getMockJudges_() {
       const pfx = getMockStorePrefix_();
-      const defPin = atob('MjAyNg==');
+      const defPin = 'TEST_BGK';
       const defaults = [
         { name: 'Nguyễn Thị Cẩm Vân', role: 'Bí thư Đoàn trường', pin: defPin },
         { name: 'Dương Thị Thoa', role: 'Giám đốc Trung tâm GD và ĐT VH', pin: defPin },
@@ -1546,7 +1546,7 @@
         return { ok: true, message: `Đã lưu điểm lớp ${p.lop} (${tong}/90 điểm - ${STATE.appMode === 'TEST' ? 'Chế độ Test' : 'Demo'}).`, saved: allScores[p.judgeName][p.lop] };
       }
       if (fnName === 'getAdminSummary') {
-        if (String(args[0] || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (String(args[0] || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai mã PIN Ban Tổ Chức (chỉ dùng cho Chế độ Test).' };
         if (STATE.appMode === 'TEST') initTestSandboxFromTemplate_(false);
         const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const allScores = JSON.parse(localStorage.getItem(pfx + 'scores') || '{}');
@@ -1564,7 +1564,7 @@
       }
       if (fnName === 'saveJudgesList') {
         const [pin, judgesList] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (String(pin || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
         if (!Array.isArray(judgesList) || judgesList.length === 0) {
           return { ok: false, message: 'Danh sách Ban Giám Khảo phải có ít nhất 1 thành viên.' };
         }
@@ -1581,7 +1581,7 @@
       }
       if (fnName === 'adminAddVotes') {
         const [pin, lop, deltaCount] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+        if (String(pin || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
         if (getClientVoteStatus().open) {
           return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp!' };
         }
@@ -1598,7 +1598,7 @@
       }
       if (fnName === 'updateArtworkMeta') {
         const [pin, item] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai PIN BTC' };
         const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const idx = arts.findIndex(a => a.lop === item.lop);
         if (idx >= 0) {
@@ -1609,7 +1609,7 @@
       }
       if (fnName === 'uploadArtworkImage') {
         const [pin, lop, base64Data] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai PIN BTC' };
         const arts = JSON.parse(localStorage.getItem(pfx + 'arts') || '[]');
         const idx = arts.findIndex(a => a.lop === lop);
         if (idx >= 0) {
@@ -1620,7 +1620,7 @@
       }
       if (fnName === 'updateBtcSettings') {
         const [pin, s] = args;
-        if (String(pin || '') !== atob('Njg2ODY4')) return { ok: false, message: 'Sai PIN BTC' };
+        if (String(pin || '') !== 'DEMO_TEST_PIN') return { ok: false, message: 'Sai PIN BTC' };
         const sDt = parseVnLocalDt(s.voteStartAt);
         const eDt = parseVnLocalDt(s.voteEndAt);
         if (sDt && eDt && eDt.getTime() <= sDt.getTime()) {

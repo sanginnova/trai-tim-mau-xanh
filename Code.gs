@@ -149,7 +149,8 @@ function doPost(e) {
       getFullExportData: getFullExportData,
       saveJudgesList: saveJudgesList,
       adminAddVotes: adminAddVotes,
-      adminRemoveDuplicateRows: adminRemoveDuplicateRows
+      adminRemoveDuplicateRows: adminRemoveDuplicateRows,
+      adminRotatePin: adminRotatePin
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -186,7 +187,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['MAX_VOTES_PER_USER', 5, 'Số tác phẩm tối đa mỗi người được bình chọn']);
     cfgSheet.appendRow(['WEIGHT_BGK', 0.7, 'Tỷ trọng điểm Ban Giám Khảo (0.7 = 70%)']);
     cfgSheet.appendRow(['WEIGHT_VOTE', 0.3, 'Tỷ trọng điểm Bình chọn online (0.3 = 30%)']);
-    cfgSheet.appendRow(['ADMIN_PIN', '686868', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
+    cfgSheet.appendRow(['ADMIN_PIN', 'SET_STRONG_PIN_IN_SHEET', 'Mã PIN Ban Tổ Chức / Tổ Thư Ký']);
     cfgSheet.appendRow(['VOTE_START_AT', '', 'Ngày giờ mở cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['RANKING_TOP_N', 5, 'Số lớp hiển thị trên Bảng xếp hạng công khai']);
@@ -337,6 +338,57 @@ function validateVoterName_(raw, lop) {
   return s;
 }
 
+function verifyAdminPin_(adminPin) {
+  const props = PropertiesService.getScriptProperties();
+  const lockUntil = Number(props.getProperty('ADMIN_LOCK_UNTIL') || 0);
+  const now = Date.now();
+  if (lockUntil && now < lockUntil) {
+    const mins = Math.ceil((lockUntil - now) / 60000);
+    return { ok: false, message: 'Nhập sai mã PIN BTC quá nhiều lần. Vui lòng thử lại sau ' + mins + ' phút!' };
+  }
+  const cfg = getConfig_();
+  const input = String(adminPin || '').trim();
+  if (!cfg.adminPin || !input || input !== cfg.adminPin) {
+    let fails = Number(props.getProperty('ADMIN_FAIL_COUNT') || 0) + 1;
+    if (fails >= 5) {
+      props.setProperty('ADMIN_LOCK_UNTIL', String(now + 15 * 60 * 1000));
+      props.setProperty('ADMIN_FAIL_COUNT', '0');
+      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức 5 lần liên tiếp! Hệ thống quản trị tạm khóa 15 phút.' };
+    }
+    props.setProperty('ADMIN_FAIL_COUNT', String(fails));
+    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức (' + fails + '/5).' };
+  }
+  if (props.getProperty('ADMIN_FAIL_COUNT')) props.deleteProperty('ADMIN_FAIL_COUNT');
+  if (props.getProperty('ADMIN_LOCK_UNTIL')) props.deleteProperty('ADMIN_LOCK_UNTIL');
+  return null;
+}
+
+function adminRotatePin(currentPin, newPin) {
+  ensureInitialized_();
+  const err = verifyAdminPin_(currentPin);
+  if (err) return err;
+  const nextPin = String(newPin || '').trim();
+  if (nextPin.length < 8 || nextPin === '686868' || nextPin === '123456') {
+    return { ok: false, message: 'Mã PIN mới phải dài tối thiểu 8 ký tự và không dùng mã mặc định dễ đoán!' };
+  }
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
+  const rows = cfgSheet.getDataRange().getValues();
+  let updated = false;
+  for (let i = 1; i < rows.length; i++) {
+    if (String(rows[i][0]).trim() === 'ADMIN_PIN') {
+      cfgSheet.getRange(i + 1, 2).setNumberFormat('@').setValue(nextPin);
+      updated = true;
+      break;
+    }
+  }
+  if (!updated) {
+    cfgSheet.appendRow(['ADMIN_PIN', nextPin, 'Mã PIN Ban Tổ Chức']);
+    cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
+  }
+  return { ok: true, message: 'Đã đổi mã PIN Ban Tổ Chức thành công!' };
+}
+
 function getConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
@@ -353,7 +405,7 @@ function getConfig_() {
     maxVotesPerUser: Number(cfg.MAX_VOTES_PER_USER) || 5,
     weightBgk: Number(cfg.WEIGHT_BGK) || 0.7,
     weightVote: Number(cfg.WEIGHT_VOTE) || 0.3,
-    adminPin: String(cfg.ADMIN_PIN || '686868').trim(),
+    adminPin: String(cfg.ADMIN_PIN || '').trim(),
     voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
     voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT),
     rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5))),
@@ -656,6 +708,13 @@ function submitVote(payload) {
  */
 function authenticateJudge(judgeName, pin) {
   ensureInitialized_();
+  const props = PropertiesService.getScriptProperties();
+  const lockUntil = Number(props.getProperty('JUDGE_LOCK_UNTIL') || 0);
+  const now = Date.now();
+  if (lockUntil && now < lockUntil) {
+    const mins = Math.ceil((lockUntil - now) / 60000);
+    return { ok: false, message: 'Nhập sai mã PIN giám khảo quá nhiều lần. Thử lại sau ' + mins + ' phút!' };
+  }
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const judgeRows = ss.getSheetByName(SHEET_NAMES.JUDGES).getDataRange().getValues();
 
@@ -671,8 +730,17 @@ function authenticateJudge(judgeName, pin) {
   }
 
   if (!valid) {
+    let fails = Number(props.getProperty('JUDGE_FAIL_COUNT') || 0) + 1;
+    if (fails >= 8) {
+      props.setProperty('JUDGE_LOCK_UNTIL', String(now + 10 * 60 * 1000));
+      props.setProperty('JUDGE_FAIL_COUNT', '0');
+      return { ok: false, message: 'Sai PIN giám khảo 8 lần liên tiếp! Tạm khóa 10 phút.' };
+    }
+    props.setProperty('JUDGE_FAIL_COUNT', String(fails));
     return { ok: false, message: 'Sai mã PIN giám khảo. Vui lòng kiểm tra lại với Tổ Thư ký.' };
   }
+  if (props.getProperty('JUDGE_FAIL_COUNT')) props.deleteProperty('JUDGE_FAIL_COUNT');
+  if (props.getProperty('JUDGE_LOCK_UNTIL')) props.deleteProperty('JUDGE_LOCK_UNTIL');
 
   const scoreRows = ss.getSheetByName(SHEET_NAMES.SCORES).getDataRange().getValues();
   const myScores = {};
@@ -808,10 +876,8 @@ function recalculateTotals_() {
  */
 function getAdminSummary(adminPin) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   recalculateTotals_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -875,10 +941,8 @@ function findClassFromDriveName_(nameStr, classList) {
 
 function syncDrivePresentations(adminPin) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   const rootFolder = DriveApp.getFolderById(DRIVE_FOLDER_ID);
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -945,10 +1009,8 @@ function syncDrivePresentations(adminPin) {
  */
 function updateArtworkMeta(adminPin, item) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   const lop = String(item.lop || '').trim().toUpperCase();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -973,10 +1035,8 @@ function updateArtworkMeta(adminPin, item) {
  */
 function uploadArtworkImage(adminPin, lop, base64Data, mimeType, fileName) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   const targetLop = String(lop || '').trim().toUpperCase();
   if (!targetLop || !base64Data) {
@@ -1037,10 +1097,8 @@ function uploadArtworkImage(adminPin, lop, base64Data, mimeType, fileName) {
  */
 function updateBtcSettings(adminPin, settings) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   const maxVotes = Math.min(35, Math.max(1, Math.round(Number(settings.maxVotesPerUser) || 5)));
   const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(settings.rankingTopN) || 5)));
@@ -1118,10 +1176,9 @@ function updateBtcSettings(adminPin, settings) {
  */
 function getFullExportData(adminPin) {
   ensureInitialized_();
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
   const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
 
   recalculateTotals_();
   const ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -1190,10 +1247,8 @@ function getFullExportData(adminPin) {
  */
 function saveJudgesList(adminPin, judgesList) {
   ensureInitialized_();
-  const cfg = getConfig_();
-  if (String(adminPin).trim() !== cfg.adminPin) {
-    return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-  }
+  const pinErr = verifyAdminPin_(adminPin);
+  if (pinErr) return pinErr;
 
   if (!Array.isArray(judgesList) || judgesList.length === 0) {
     return { ok: false, message: 'Danh sách Ban Giám Khảo phải có ít nhất 1 thành viên.' };
@@ -1237,10 +1292,9 @@ function adminAddVotes(adminPin, lop, deltaCount, note) {
   lock.waitLock(10000);
   try {
     ensureInitialized_();
+    const pinErr = verifyAdminPin_(adminPin);
+    if (pinErr) return pinErr;
     const cfg = getConfig_();
-    if (String(adminPin).trim() !== cfg.adminPin) {
-      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-    }
     if (cfg.effectiveVoteOpen) {
       return { ok: false, message: 'KHÔNG ĐƯỢC PHÉP: Cổng bình chọn đang mở, BTC không được can thiệp sửa/thêm phiếu trực tiếp. Hãy đóng cổng bình chọn trước!' };
     }
@@ -1328,10 +1382,8 @@ function adminRemoveDuplicateRows(adminPin, targets) {
   lock.waitLock(10000);
   try {
     ensureInitialized_();
-    const cfg = getConfig_();
-    if (String(adminPin).trim() !== cfg.adminPin) {
-      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
-    }
+    const pinErr = verifyAdminPin_(adminPin);
+    if (pinErr) return pinErr;
     if (!Array.isArray(targets) || !targets.length) {
       return { ok: false, message: 'Danh sách dòng cần lọc trống.' };
     }
@@ -1485,7 +1537,6 @@ function setupOfficialConfig2026() {
   const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
   const rows = cfgSheet.getDataRange().getValues();
   const targets = {
-    ADMIN_PIN: '686868',
     RANKING_TOP_N: 5,
     MAX_VOTES_PER_USER: 5,
     APP_MODE: 'OFFICIAL'
@@ -1495,7 +1546,6 @@ function setupOfficialConfig2026() {
     for (let i = 1; i < rows.length; i++) {
       if (String(rows[i][0]).trim() === key) {
         const cell = cfgSheet.getRange(i + 1, 2);
-        if (key === 'ADMIN_PIN') cell.setNumberFormat('@');
         cell.setValue(targets[key]);
         found = true;
         break;
@@ -1503,7 +1553,6 @@ function setupOfficialConfig2026() {
     }
     if (!found) {
       cfgSheet.appendRow([key, targets[key], 'Cấu hình BTC']);
-      if (key === 'ADMIN_PIN') cfgSheet.getRange(cfgSheet.getLastRow(), 2).setNumberFormat('@');
     }
   });
 
@@ -1523,7 +1572,7 @@ function setupOfficialConfig2026() {
 
   return {
     ok: true,
-    message: 'Đã cập nhật PIN BTC 686868, Top 5 BXH, 3 BGK (PIN 2026) và ' + presRes.updatedCount + ' bài thuyết minh!'
+    message: 'Đã cập nhật Top 5 BXH, 3 BGK và ' + presRes.updatedCount + ' bài thuyết minh!'
   };
 }
 
