@@ -524,6 +524,10 @@
                   <input type="checkbox" id="cfg-require-unique-phone" checked class="w-4 h-4 accent-emerald-700" />
                   Yêu cầu SĐT 10 số duy nhất
                 </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer" title="Chặn trình duyệt máy tính (PC/Laptop/giả lập F12), chỉ cho phép bình chọn bằng điện thoại thật">
+                  <input type="checkbox" id="cfg-mobile-only-vote" checked class="w-4 h-4 accent-emerald-700" />
+                  Chỉ bình chọn trên điện thoại
+                </label>
                 <button type="button" id="btn-save-btc-cfg" onclick="saveBtcSettings()"
                   class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap">
                   💾 Lưu Thiết Lập BTC
@@ -1121,7 +1125,7 @@
     const STATE = {
       artworks: [],
       judges: [],
-      config: { voteOpen: true, showLiveVotes: true, requireUniquePhone: true, maxVotesPerUser: 5, rankingTopN: 5, appMode: 'OFFICIAL', weightBgk: 0.7, weightVote: 0.3 },
+      config: { voteOpen: true, showLiveVotes: true, requireUniquePhone: true, mobileOnlyVote: true, maxVotesPerUser: 5, rankingTopN: 5, appMode: 'OFFICIAL', weightBgk: 0.7, weightVote: 0.3 },
       appMode: 'OFFICIAL',
       officialTemplate: null,
       driveFolderUrl: 'https://drive.google.com/drive/folders/1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6',
@@ -1162,6 +1166,53 @@
       const words = s.split(' ').filter(Boolean);
       if (words.length < 2 && s.length < 5) return '';
       return s;
+    }
+
+    function getClientDeviceMeta_() {
+      try {
+        const touchPoints = Number(navigator.maxTouchPoints || 0);
+        const hasTouchEvent = ('ontouchstart' in window) || touchPoints > 0;
+        const coarsePointer = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        return {
+          ua: String(navigator.userAgent || '').slice(0, 300),
+          platform: String(navigator.platform || '').slice(0, 64),
+          touchPoints: touchPoints,
+          hasTouch: Boolean(hasTouchEvent || coarsePointer),
+          coarsePointer: coarsePointer,
+          sw: Number(window.screen && window.screen.width || 0),
+          sh: Number(window.screen && window.screen.height || 0),
+          vw: Number(window.innerWidth || 0),
+          vh: Number(window.innerHeight || 0),
+          uaMobile: Boolean(navigator.userAgentData && navigator.userAgentData.mobile)
+        };
+      } catch (e) {
+        return { ua: '', platform: '', touchPoints: 0, hasTouch: false, coarsePointer: false, sw: 0, sh: 0, vw: 0, vh: 0, uaMobile: false };
+      }
+    }
+
+    function isRealMobileDevice_(metaOverride) {
+      const meta = (metaOverride && typeof metaOverride === 'object') ? metaOverride : getClientDeviceMeta_();
+      const ua = String(meta.ua || '');
+      const platform = String(meta.platform || '');
+      const touchPoints = Number(meta.touchPoints || 0);
+      const hasTouch = Boolean(meta.hasTouch) || touchPoints > 0 || Boolean(meta.coarsePointer);
+      const sw = Number(meta.sw || 0);
+      const sh = Number(meta.sh || 0);
+      const minScreen = (sw > 0 && sh > 0) ? Math.min(sw, sh) : 0;
+
+      if (/^Win/i.test(platform) || /Windows NT/i.test(ua) || /CrOS|X11|Linux x86_64|Linux i686/i.test(platform)) {
+        return false;
+      }
+      if (/MacIntel/i.test(platform) && /iPhone|Android/i.test(ua)) {
+        return false;
+      }
+      const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Zalo/i.test(ua)
+        || (/Macintosh/i.test(ua) && touchPoints > 1)
+        || Boolean(meta.uaMobile);
+      if (!isMobileUa) return false;
+      if (!hasTouch) return false;
+      if (minScreen > 1024) return false;
+      return true;
     }
 
     function getBrowserFingerprintHash() {
@@ -1304,9 +1355,14 @@
       const schEl = document.getElementById('vote-schedule-banner');
       if (schEl) {
         const st = getClientVoteStatus();
+        const mobileBlockedDesktop = st.open && STATE.config.mobileOnlyVote !== false && !isRealMobileDevice_();
         if (!st.open) {
           schEl.textContent = (st.code === 'NOT_STARTED' ? '⏳ ' : '🔒 ') + st.message;
           schEl.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-900 border border-amber-300';
+          schEl.classList.remove('hidden');
+        } else if (mobileBlockedDesktop) {
+          schEl.textContent = '📱 Hệ thống CHỈ CHO PHÉP BÌNH CHỌN TRÊN ĐIỆN THOẠI (Mobile). Máy tính chỉ xem tranh & BXH — hãy dùng điện thoại quét mã QR để bình chọn!' + (st.message ? ' (' + st.message + ')' : '');
+          schEl.className = 'text-xs font-bold px-3 py-1.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-300';
           schEl.classList.remove('hidden');
         } else if (st.message) {
           schEl.textContent = '🕒 ' + st.message;
@@ -1385,6 +1441,7 @@
           voteStatusMessage: 'Chế độ Test: Cổng bình chọn thử nghiệm luôn mở!',
           showLiveVotes: true,
           requireUniquePhone: baseCfg.requireUniquePhone !== false,
+          mobileOnlyVote: baseCfg.mobileOnlyVote !== false,
           voteStartAt: '',
           voteEndAt: '',
           appMode: 'TEST',
@@ -1504,6 +1561,9 @@
           };
         }
         const reqPhone = STATE.config.requireUniquePhone !== false;
+        if (STATE.config.mobileOnlyVote !== false && !isRealMobileDevice_(p.clientMeta)) {
+          return { ok: false, message: 'Hệ thống chỉ cho phép bình chọn trên điện thoại (Mobile). Vui lòng dùng điện thoại quét mã QR để bình chọn!' };
+        }
         const cleanPh = normalizeVnPhoneClient(p.donViSdt);
         if (reqPhone && !cleanPh) {
           return { ok: false, message: 'Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!' };
@@ -1631,6 +1691,7 @@
         STATE.config.voteOpen = Boolean(s.voteOpen);
         STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
         STATE.config.requireUniquePhone = s.requireUniquePhone !== false;
+        STATE.config.mobileOnlyVote = s.mobileOnlyVote !== false;
         STATE.config.voteStartAt = s.voteStartAt || '';
         STATE.config.voteEndAt = s.voteEndAt || '';
         if (STATE.appMode === 'TEST') STATE.config._testRespectSchedule = Boolean(s.voteStartAt || s.voteEndAt);
@@ -2145,6 +2206,7 @@
       }
 
       const vSt = getClientVoteStatus();
+      const mobileBlocked = STATE.config.mobileOnlyVote !== false && !isRealMobileDevice_();
       if (!vSt.open) {
         submitBtn.disabled = true;
         submitBtn.textContent = '🔒 ' + vSt.message;
@@ -2153,6 +2215,10 @@
         submitBtn.disabled = false;
         submitBtn.textContent = '💔 BỎ BÌNH CHỌN TÁC PHẨM NÀY';
         submitBtn.className = 'w-full py-3.5 sm:py-3 rounded-xl bg-slate-200 hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-extrabold text-sm transition';
+      } else if (mobileBlocked) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = '📱 Chỉ cho phép bình chọn trên điện thoại (Hãy quét QR bằng ĐT)';
+        submitBtn.className = 'w-full py-3.5 sm:py-3 rounded-xl bg-amber-100 text-amber-950 border border-amber-300 font-bold text-xs cursor-not-allowed';
       } else if (!isRead) {
         submitBtn.disabled = false;
         submitBtn.textContent = '📖 Đọc thuyết minh ở trên để mở nút Bình chọn';
@@ -2198,6 +2264,11 @@
         showToast(vSt.message, 'error');
         return;
       }
+      const isAlreadyVoted = getLocalVotedClasses().includes(lop);
+      if (!isAlreadyVoted && STATE.config.mobileOnlyVote !== false && !isRealMobileDevice_()) {
+        showToast('Hệ thống chỉ cho phép bình chọn trên điện thoại (Mobile). Vui lòng dùng điện thoại quét mã QR để bình chọn!', 'error');
+        return;
+      }
       if (STATE.votingLops.has(lop)) return;
       STATE.votingLops.add(lop);
 
@@ -2212,7 +2283,10 @@
           hoTen,
           donViSdt,
           ghiChu: '',
-          deviceToken: getDeviceToken()
+          deviceToken: getDeviceToken(),
+          fpHash: getBrowserFingerprintHash(),
+          dwellMs: Date.now() - PAGE_LOADED_AT,
+          clientMeta: getClientDeviceMeta_()
         });
         if (!res.ok) {
           showToast(res.message, 'error');
@@ -2237,6 +2311,10 @@
       const lop = STATE.activeModalLop;
       if (!lop || STATE.votingLops.has(lop)) return;
       const isVoted = getLocalVotedClasses().includes(lop);
+      if (!isVoted && STATE.config.mobileOnlyVote !== false && !isRealMobileDevice_()) {
+        showToast('Hệ thống chỉ cho phép bình chọn trên điện thoại (Mobile). Vui lòng dùng điện thoại quét mã QR để bình chọn!', 'error');
+        return;
+      }
       const isRead = isVoted || getReadPresentationClasses().includes(lop);
       if (!isRead) {
         const sec = document.getElementById('vm-tomtat-section');
@@ -2317,7 +2395,8 @@
           ghiChu,
           deviceToken: getDeviceToken(),
           fpHash: getBrowserFingerprintHash(),
-          dwellMs: Date.now() - PAGE_LOADED_AT
+          dwellMs: Date.now() - PAGE_LOADED_AT,
+          clientMeta: getClientDeviceMeta_()
         });
         if (!res.ok) {
           setLocalVotedClasses(prevVoted);
@@ -2639,6 +2718,8 @@
         if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
         const cfgPhoneEl = document.getElementById('cfg-require-unique-phone');
         if (cfgPhoneEl) cfgPhoneEl.checked = STATE.config.requireUniquePhone !== false;
+        const cfgMobileEl = document.getElementById('cfg-mobile-only-vote');
+        if (cfgMobileEl) cfgMobileEl.checked = STATE.config.mobileOnlyVote !== false;
         const cfgStartEl = document.getElementById('cfg-vote-start');
         if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
         const cfgEndEl = document.getElementById('cfg-vote-end');
@@ -3231,6 +3312,8 @@
       const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
       const reqPhoneEl = document.getElementById('cfg-require-unique-phone');
       const requireUniquePhone = reqPhoneEl ? reqPhoneEl.checked : true;
+      const mobileOnlyEl = document.getElementById('cfg-mobile-only-vote');
+      const mobileOnlyVote = mobileOnlyEl ? mobileOnlyEl.checked : true;
       const voteStartAt = (document.getElementById('cfg-vote-start').value || '').trim();
       const voteEndAt = (document.getElementById('cfg-vote-end').value || '').trim();
 
@@ -3251,6 +3334,7 @@
           voteOpen: voteOpen,
           showLiveVotes: showLiveVotes,
           requireUniquePhone: requireUniquePhone,
+          mobileOnlyVote: mobileOnlyVote,
           voteStartAt: voteStartAt,
           voteEndAt: voteEndAt
         });
@@ -3258,7 +3342,7 @@
           showToast(res.message || 'Lỗi lưu cấu hình.', 'error');
           return;
         }
-        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, requireUniquePhone, voteStartAt, voteEndAt };
+        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, requireUniquePhone, mobileOnlyVote, voteStartAt, voteEndAt };
         updateAdminPortalStatusUi();
         renderAdminTable();
         showToast(res.message, 'success');
@@ -3319,6 +3403,8 @@
       const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
       const reqPhoneEl = document.getElementById('cfg-require-unique-phone');
       const requireUniquePhone = reqPhoneEl ? reqPhoneEl.checked : true;
+      const mobileOnlyEl = document.getElementById('cfg-mobile-only-vote');
+      const mobileOnlyVote = mobileOnlyEl ? mobileOnlyEl.checked : true;
       let voteStartAt = (document.getElementById('cfg-vote-start').value || '').trim();
       let voteEndAt = (document.getElementById('cfg-vote-end').value || '').trim();
 
@@ -3344,6 +3430,7 @@
           voteOpen: Boolean(openNow),
           showLiveVotes: showLiveVotes,
           requireUniquePhone: requireUniquePhone,
+          mobileOnlyVote: mobileOnlyVote,
           voteStartAt: voteStartAt,
           voteEndAt: voteEndAt
         });
@@ -3395,6 +3482,8 @@
         if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
         const cfgPhoneEl = document.getElementById('cfg-require-unique-phone');
         if (cfgPhoneEl) cfgPhoneEl.checked = STATE.config.requireUniquePhone !== false;
+        const cfgMobileEl = document.getElementById('cfg-mobile-only-vote');
+        if (cfgMobileEl) cfgMobileEl.checked = STATE.config.mobileOnlyVote !== false;
         const cfgStartEl = document.getElementById('cfg-vote-start');
         if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
         const cfgEndEl = document.getElementById('cfg-vote-end');

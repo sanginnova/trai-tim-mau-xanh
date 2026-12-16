@@ -192,6 +192,7 @@ function ensureInitialized_() {
     cfgSheet.appendRow(['VOTE_END_AT', '', 'Ngày giờ đóng cổng bình chọn (YYYY-MM-DDTHH:mm, giờ VN)']);
     cfgSheet.appendRow(['RANKING_TOP_N', 5, 'Số lớp hiển thị trên Bảng xếp hạng công khai']);
     cfgSheet.appendRow(['APP_MODE', 'OFFICIAL', 'Chế độ hệ thống (OFFICIAL = Chính thức / TEST = Thử nghiệm)']);
+    cfgSheet.appendRow(['MOBILE_ONLY_VOTE', 'TRUE', 'Chỉ cho phép bình chọn trên điện thoại (TRUE/FALSE)']);
     styleHeader_(cfgSheet, 3);
   }
 
@@ -338,6 +339,31 @@ function validateVoterName_(raw, lop) {
   return s;
 }
 
+function isValidMobileClient_(meta) {
+  if (!meta || typeof meta !== 'object') return false;
+  const ua = String(meta.ua || '');
+  const platform = String(meta.platform || '');
+  const touchPoints = Number(meta.touchPoints || 0);
+  const hasTouch = Boolean(meta.hasTouch) || touchPoints > 0 || Boolean(meta.coarsePointer);
+  const sw = Number(meta.sw || 0);
+  const sh = Number(meta.sh || 0);
+  const minScreen = (sw > 0 && sh > 0) ? Math.min(sw, sh) : 0;
+
+  if (/^Win/i.test(platform) || /Windows NT/i.test(ua) || /CrOS|X11|Linux x86_64|Linux i686/i.test(platform)) {
+    return false;
+  }
+  if (/MacIntel/i.test(platform) && /iPhone|Android/i.test(ua)) {
+    return false;
+  }
+  const isMobileUa = /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini|Mobile|Zalo/i.test(ua)
+    || (/Macintosh/i.test(ua) && touchPoints > 1)
+    || Boolean(meta.uaMobile);
+  if (!isMobileUa) return false;
+  if (!hasTouch) return false;
+  if (minScreen > 1024) return false;
+  return true;
+}
+
 function verifyAdminPin_(adminPin) {
   const props = PropertiesService.getScriptProperties();
   const lockUntil = Number(props.getProperty('ADMIN_LOCK_UNTIL') || 0);
@@ -479,7 +505,8 @@ function getConfig_() {
     voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT),
     rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5))),
     appMode: String(cfg.APP_MODE || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL',
-    requireUniquePhone: String(cfg.REQUIRE_UNIQUE_PHONE).toUpperCase() !== 'FALSE'
+    requireUniquePhone: String(cfg.REQUIRE_UNIQUE_PHONE).toUpperCase() !== 'FALSE',
+    mobileOnlyVote: String(cfg.MOBILE_ONLY_VOTE).toUpperCase() !== 'FALSE'
   };
   const st = computeVoteStatus_(result);
   result.effectiveVoteOpen = st.effectiveVoteOpen;
@@ -586,6 +613,7 @@ function getPublicDashboardData(deviceToken) {
       rankingTopN: cfg.rankingTopN,
       appMode: cfg.appMode,
       requireUniquePhone: cfg.requireUniquePhone,
+      mobileOnlyVote: cfg.mobileOnlyVote,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -705,6 +733,13 @@ function toggleVote(payload) {
         maxVotes: maxVotes,
         votedClasses: remaining,
         newVotes: Math.max(0, totalLopVotes - 1)
+      };
+    }
+
+    if (cfg.mobileOnlyVote && !isValidMobileClient_(payload.clientMeta)) {
+      return {
+        ok: false,
+        message: 'Hệ thống chỉ cho phép bình chọn trên điện thoại (Mobile). Vui lòng dùng điện thoại quét mã QR để bình chọn!'
       };
     }
 
@@ -1212,6 +1247,7 @@ function updateBtcSettings(adminPin, settings) {
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const reqPhoneStr = settings.requireUniquePhone === false || String(settings.requireUniquePhone).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
+  const mobileOnlyStr = settings.mobileOnlyVote === false || String(settings.mobileOnlyVote).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const voteStartAt = formatDateTimeLocal_(settings.voteStartAt || '');
   const voteEndAt = formatDateTimeLocal_(settings.voteEndAt || '');
 
@@ -1228,6 +1264,7 @@ function updateBtcSettings(adminPin, settings) {
     VOTE_OPEN: voteOpenStr,
     SHOW_LIVE_VOTES: showLiveStr,
     REQUIRE_UNIQUE_PHONE: reqPhoneStr,
+    MOBILE_ONLY_VOTE: mobileOnlyStr,
     VOTE_START_AT: voteStartAt,
     VOTE_END_AT: voteEndAt
   };
@@ -1271,6 +1308,7 @@ function updateBtcSettings(adminPin, settings) {
       rankingTopN: newCfg.rankingTopN,
       appMode: newCfg.appMode,
       requireUniquePhone: newCfg.requireUniquePhone,
+      mobileOnlyVote: newCfg.mobileOnlyVote,
       weightBgk: newCfg.weightBgk,
       weightVote: newCfg.weightVote
     },
@@ -1340,6 +1378,7 @@ function getFullExportData(adminPin) {
       rankingTopN: cfg.rankingTopN,
       appMode: cfg.appMode,
       requireUniquePhone: cfg.requireUniquePhone,
+      mobileOnlyVote: cfg.mobileOnlyVote,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
