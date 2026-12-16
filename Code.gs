@@ -148,7 +148,8 @@ function doPost(e) {
       updateBtcSettings: updateBtcSettings,
       getFullExportData: getFullExportData,
       saveJudgesList: saveJudgesList,
-      adminAddVotes: adminAddVotes
+      adminAddVotes: adminAddVotes,
+      adminRemoveDuplicateRows: adminRemoveDuplicateRows
     };
     if (!allowed[fn]) {
       return ContentService.createTextOutput(JSON.stringify({ ok: false, message: 'Hành động không hợp lệ: ' + fn }))
@@ -313,6 +314,17 @@ function computeVoteStatus_(cfg) {
   };
 }
 
+function normalizeVnPhone_(raw) {
+  let s = String(raw || '').trim().replace(/[\s.\-()]+/g, '');
+  if (!s || s.indexOf('dev_') === 0) return '';
+  if (s.indexOf('+84') === 0) s = '0' + s.slice(3);
+  else if (s.indexOf('84') === 0 && s.length === 11) s = '0' + s.slice(2);
+  else if (/^[35789]\d{8}$/.test(s)) s = '0' + s;
+  if (!/^0[35789]\d{8}$/.test(s)) return '';
+  if (/(\d)\1{6,}/.test(s) || s === '0123456789' || s === '0987654321') return '';
+  return s;
+}
+
 function getConfig_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const cfgSheet = ss.getSheetByName(SHEET_NAMES.CONFIG);
@@ -333,7 +345,8 @@ function getConfig_() {
     voteStartAt: formatDateTimeLocal_(cfg.VOTE_START_AT),
     voteEndAt: formatDateTimeLocal_(cfg.VOTE_END_AT),
     rankingTopN: Math.min(35, Math.max(1, Math.round(Number(cfg.RANKING_TOP_N) || 5))),
-    appMode: String(cfg.APP_MODE || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL'
+    appMode: String(cfg.APP_MODE || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL',
+    requireUniquePhone: String(cfg.REQUIRE_UNIQUE_PHONE).toUpperCase() !== 'FALSE'
   };
   const st = computeVoteStatus_(result);
   result.effectiveVoteOpen = st.effectiveVoteOpen;
@@ -407,6 +420,7 @@ function getPublicDashboardData(deviceToken) {
       maxVotesPerUser: cfg.maxVotesPerUser,
       rankingTopN: cfg.rankingTopN,
       appMode: cfg.appMode,
+      requireUniquePhone: cfg.requireUniquePhone,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -443,6 +457,7 @@ function toggleVote(payload) {
     const vaiTro = String(payload.vaiTro || 'Khách / Học sinh').trim();
     const hoTen = String(payload.hoTen || '').trim();
     const donViSdt = String(payload.donViSdt || '').trim();
+    const cleanPhone = normalizeVnPhone_(donViSdt);
     const deviceToken = String(payload.deviceToken || '').trim();
 
     if (!lop || !deviceToken) {
@@ -454,8 +469,10 @@ function toggleVote(payload) {
     const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
     const voteRows = voteSheet.getDataRange().getValues();
 
-    let votedClasses = [];
+    let votedClassesByToken = [];
+    let votedClassesByPhone = [];
     let matchedRowIdx = -1;
+    let phoneAlreadyVotedLop = false;
     let totalLopVotes = 0;
 
     for (let i = 1; i < voteRows.length; i++) {
@@ -464,20 +481,32 @@ function toggleVote(payload) {
 
       const rToken = String(voteRows[i][5] || '').trim();
       if (rToken === deviceToken) {
-        if (votedClasses.indexOf(rLop) === -1) {
-          votedClasses.push(rLop);
+        if (votedClassesByToken.indexOf(rLop) === -1) {
+          votedClassesByToken.push(rLop);
         }
         if (rLop === lop) {
           matchedRowIdx = i + 1; // 1-based sheet row
         }
       }
+
+      if (cleanPhone) {
+        const rPhone = normalizeVnPhone_(voteRows[i][4]);
+        if (rPhone && rPhone === cleanPhone) {
+          if (votedClassesByPhone.indexOf(rLop) === -1) {
+            votedClassesByPhone.push(rLop);
+          }
+          if (rLop === lop) {
+            phoneAlreadyVotedLop = true;
+          }
+        }
+      }
     }
 
-    // Ấn lần 2: Bỏ bình chọn
+    // Ấn lần 2 trên chính thiết bị đã vote: Bỏ bình chọn
     if (matchedRowIdx > 0) {
       voteSheet.deleteRow(matchedRowIdx);
       recalculateTotals_();
-      const remaining = votedClasses.filter(c => c !== lop);
+      const remaining = votedClassesByToken.filter(c => c !== lop);
       return {
         ok: true,
         action: 'removed',
@@ -490,35 +519,66 @@ function toggleVote(payload) {
       };
     }
 
-    // Ấn lần 1: Mỗi điện thoại tối đa N (mặc định 5) phiếu cho N tác phẩm
-    if (votedClasses.length >= maxVotes) {
+    if (cfg.requireUniquePhone) {
+      if (!cleanPhone) {
+        return {
+          ok: false,
+          message: 'Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!'
+        };
+      }
+      if (phoneAlreadyVotedLop) {
+        return {
+          ok: false,
+          message: 'Số điện thoại ' + cleanPhone + ' đã bình chọn cho lớp ' + lop + ' trước đó rồi! Mỗi SĐT chỉ được bình chọn 1 lần cho mỗi tác phẩm.'
+        };
+      }
+    }
+
+    const combinedSet = votedClassesByToken.slice();
+    if (cfg.requireUniquePhone && cleanPhone) {
+      votedClassesByPhone.forEach(c => {
+        if (combinedSet.indexOf(c) === -1) combinedSet.push(c);
+      });
+    }
+
+    // Ấn lần 1: Mỗi SĐT / điện thoại tối đa N (mặc định 5) phiếu cho N tác phẩm
+    if (combinedSet.length >= maxVotes) {
       return {
         ok: false,
-        message: 'Mỗi điện thoại chỉ được bình chọn tối đa ' + maxVotes + ' phiếu cho ' + maxVotes + ' tác phẩm (' + votedClasses.join(', ') + '). Hãy nhấn lại vào lớp đã chọn để bỏ chọn nếu muốn đổi!'
+        message: (cfg.requireUniquePhone && cleanPhone
+          ? ('SĐT ' + cleanPhone + ' hoặc thiết bị này đã dùng hết ')
+          : 'Mỗi điện thoại chỉ được bình chọn tối đa ') +
+          maxVotes + ' phiếu cho ' + maxVotes + ' tác phẩm (' + combinedSet.join(', ') + ').'
       };
     }
 
+    const storedContact = (cfg.requireUniquePhone && cleanPhone) ? cleanPhone : (donViSdt || deviceToken);
     voteSheet.appendRow([
       new Date(),
       lop,
       vaiTro,
       hoTen || 'Bình chọn trực tiếp',
-      donViSdt || deviceToken,
+      storedContact,
       deviceToken,
       String(payload.ghiChu || '').trim()
     ]);
+    if (cfg.requireUniquePhone && cleanPhone) {
+      const lastRow = voteSheet.getLastRow();
+      voteSheet.getRange(lastRow, 5).setNumberFormat('@').setValue(cleanPhone);
+    }
 
     recalculateTotals_();
-    const updatedList = votedClasses.concat([lop]);
+    const updatedTokenList = votedClassesByToken.concat([lop]);
+    const updatedTotalUsed = combinedSet.concat([lop]);
 
     return {
       ok: true,
       action: 'added',
       lop: lop,
-      message: 'Đã bình chọn cho tác phẩm lớp ' + lop + ' (' + updatedList.length + '/' + maxVotes + ' phiếu)!',
-      usedVotes: updatedList.length,
+      message: 'Đã bình chọn cho tác phẩm lớp ' + lop + ' (' + updatedTotalUsed.length + '/' + maxVotes + ' phiếu)!',
+      usedVotes: updatedTotalUsed.length,
       maxVotes: maxVotes,
-      votedClasses: updatedList,
+      votedClasses: updatedTokenList,
       newVotes: totalLopVotes + 1
     };
   } finally {
@@ -926,6 +986,7 @@ function updateBtcSettings(adminPin, settings) {
   const appMode = String(settings.appMode || cfg.appMode || 'OFFICIAL').trim().toUpperCase() === 'TEST' ? 'TEST' : 'OFFICIAL';
   const voteOpenStr = settings.voteOpen === false || String(settings.voteOpen).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const showLiveStr = settings.showLiveVotes === false || String(settings.showLiveVotes).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
+  const reqPhoneStr = settings.requireUniquePhone === false || String(settings.requireUniquePhone).toUpperCase() === 'FALSE' ? 'FALSE' : 'TRUE';
   const voteStartAt = formatDateTimeLocal_(settings.voteStartAt || '');
   const voteEndAt = formatDateTimeLocal_(settings.voteEndAt || '');
 
@@ -941,6 +1002,7 @@ function updateBtcSettings(adminPin, settings) {
     APP_MODE: appMode,
     VOTE_OPEN: voteOpenStr,
     SHOW_LIVE_VOTES: showLiveStr,
+    REQUIRE_UNIQUE_PHONE: reqPhoneStr,
     VOTE_START_AT: voteStartAt,
     VOTE_END_AT: voteEndAt
   };
@@ -982,6 +1044,7 @@ function updateBtcSettings(adminPin, settings) {
       maxVotesPerUser: newCfg.maxVotesPerUser,
       rankingTopN: newCfg.rankingTopN,
       appMode: newCfg.appMode,
+      requireUniquePhone: newCfg.requireUniquePhone,
       weightBgk: newCfg.weightBgk,
       weightVote: newCfg.weightVote
     },
@@ -1033,11 +1096,13 @@ function getFullExportData(adminPin) {
     if (!r[1]) continue;
     const dt = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd/MM/yyyy HH:mm:ss') : String(r[0] || '');
     voteDetails.push({
+      rowIndex: i + 1,
       thoiGian: dt,
       lop: String(r[1]).trim().toUpperCase(),
       vaiTro: String(r[2] || '').trim(),
       hoTen: String(r[3] || '').trim(),
       donViSdt: String(r[4] || '').trim(),
+      deviceToken: String(r[5] || '').trim(),
       ghiChu: String(r[6] || '').trim()
     });
   }
@@ -1048,6 +1113,7 @@ function getFullExportData(adminPin) {
       maxVotesPerUser: cfg.maxVotesPerUser,
       rankingTopN: cfg.rankingTopN,
       appMode: cfg.appMode,
+      requireUniquePhone: cfg.requireUniquePhone,
       weightBgk: cfg.weightBgk,
       weightVote: cfg.weightVote
     },
@@ -1186,6 +1252,121 @@ function adminAddVotes(adminPin, lop, deltaCount, note) {
       delta: delta,
       newVotes: newVotes,
       message: (delta > 0 ? ('Đã thêm +' + delta) : ('Đã giảm ' + delta)) + ' phiếu cho lớp ' + targetLop + ' (Hiện tại: ' + newVotes + ' phiếu).'
+    };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+/**
+ * Lọc và lưu trữ dự phòng các dòng bình chọn trùng lặp theo danh sách đối soát của BTC
+ */
+function adminRemoveDuplicateRows(adminPin, targets) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    ensureInitialized_();
+    const cfg = getConfig_();
+    if (String(adminPin).trim() !== cfg.adminPin) {
+      return { ok: false, message: 'Sai mã PIN Ban Tổ Chức.' };
+    }
+    if (!Array.isArray(targets) || !targets.length) {
+      return { ok: false, message: 'Danh sách dòng cần lọc trống.' };
+    }
+
+    const ss = SpreadsheetApp.getActiveSpreadsheet();
+    const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
+    const voteRows = voteSheet.getDataRange().getValues();
+    const tz = ss.getSpreadsheetTimeZone() || 'Asia/Ho_Chi_Minh';
+
+    let backupSheet = ss.getSheetByName('Binh_Chon_Da_Loc');
+    if (!backupSheet) {
+      backupSheet = ss.insertSheet('Binh_Chon_Da_Loc');
+      backupSheet.appendRow(['Ngay_Loc', 'Dong_Goc', 'Thoi_Gian', 'Lop', 'Vai_Tro', 'Ho_Ten', 'Don_Vi_SDT', 'Device_Token', 'Ghi_Chu', 'Ly_Do_Loc']);
+      styleHeader_(backupSheet, 10);
+    }
+
+    const toDeleteIndices = [];
+    const matchedBackupRows = [];
+    const perClassRemoved = {};
+    const skipped = [];
+    const usedSheetIndices = {};
+    const now = new Date();
+
+    for (let k = 0; k < targets.length; k++) {
+      const t = targets[k] || {};
+      const tLop = String(t.lop || '').trim().toUpperCase();
+      const tToken = String(t.deviceToken || '').trim();
+      const tRow = Number(t.rowIndex) || 0;
+      const tReason = String(t.reason || 'Lọc trùng tên / cày ẩn danh').trim();
+
+      let foundIdx = -1;
+      // 1. Ưu tiên khớp đúng rowIndex - 1
+      if (tRow >= 2 && tRow <= voteRows.length) {
+        const idx = tRow - 1;
+        const rLop = String(voteRows[idx][1] || '').trim().toUpperCase();
+        const rTok = String(voteRows[idx][5] || '').trim();
+        if (!usedSheetIndices[tRow] && rLop === tLop && rTok === tToken) {
+          foundIdx = tRow;
+        }
+      }
+      // 2. Fallback tìm theo cặp (Lop, Device_Token)
+      if (foundIdx === -1 && tLop && tToken) {
+        for (let i = 1; i < voteRows.length; i++) {
+          const sheetRow = i + 1;
+          if (usedSheetIndices[sheetRow]) continue;
+          const rLop = String(voteRows[i][1] || '').trim().toUpperCase();
+          const rTok = String(voteRows[i][5] || '').trim();
+          if (rLop === tLop && rTok === tToken) {
+            foundIdx = sheetRow;
+            break;
+          }
+        }
+      }
+
+      if (foundIdx === -1) {
+        skipped.push({ rowIndex: tRow, lop: tLop, deviceToken: tToken });
+        continue;
+      }
+
+      usedSheetIndices[foundIdx] = true;
+      toDeleteIndices.push(foundIdx);
+      perClassRemoved[tLop] = (perClassRemoved[tLop] || 0) + 1;
+
+      const r = voteRows[foundIdx - 1];
+      const dtStr = r[0] instanceof Date ? Utilities.formatDate(r[0], tz, 'dd/MM/yyyy HH:mm:ss') : String(r[0] || '');
+      matchedBackupRows.push([
+        now,
+        foundIdx,
+        dtStr,
+        tLop,
+        String(r[2] || ''),
+        String(r[3] || ''),
+        String(r[4] || ''),
+        String(r[5] || ''),
+        String(r[6] || ''),
+        tReason
+      ]);
+    }
+
+    if (matchedBackupRows.length > 0) {
+      const startRow = backupSheet.getLastRow() + 1;
+      backupSheet.getRange(startRow, 1, matchedBackupRows.length, 10).setValues(matchedBackupRows);
+    }
+
+    toDeleteIndices.sort((a, b) => b - a);
+    for (let j = 0; j < toDeleteIndices.length; j++) {
+      voteSheet.deleteRow(toDeleteIndices[j]);
+    }
+
+    recalculateTotals_();
+
+    return {
+      ok: true,
+      removedCount: toDeleteIndices.length,
+      perClassRemoved: perClassRemoved,
+      skipped: skipped,
+      message: 'Đã lọc và chuyển lưu ' + toDeleteIndices.length + ' phiếu trùng sang sheet Binh_Chon_Da_Loc.'
     };
   } finally {
     lock.releaseLock();

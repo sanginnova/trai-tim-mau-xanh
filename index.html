@@ -520,6 +520,10 @@
                   <input type="checkbox" id="cfg-show-live-votes" checked class="w-4 h-4 accent-emerald-700" />
                   Công khai số phiếu
                 </label>
+                <label class="inline-flex items-center gap-1.5 cursor-pointer" title="Bắt buộc nhập SĐT 10 số duy nhất để chống mở tab ẩn danh bình chọn lại">
+                  <input type="checkbox" id="cfg-require-unique-phone" checked class="w-4 h-4 accent-emerald-700" />
+                  Yêu cầu SĐT 10 số duy nhất
+                </label>
                 <button type="button" id="btn-save-btc-cfg" onclick="saveBtcSettings()"
                   class="px-4 py-2 rounded-xl bg-emerald-800 hover:bg-emerald-900 text-white text-xs font-bold shadow-sm whitespace-nowrap">
                   💾 Lưu Thiết Lập BTC
@@ -797,9 +801,10 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-bold text-slate-700 mb-1">Lớp / Đơn vị / SĐT (tùy chọn)</label>
-              <input type="text" id="v-contact" placeholder="VD: 10D1 hoặc 0987..."
+              <label id="v-contact-label" class="block text-xs font-bold text-slate-700 mb-1">Số điện thoại (10 số - Bắt buộc)*</label>
+              <input type="tel" id="v-contact" inputmode="numeric" maxlength="15" placeholder="VD: 0987654321"
                 class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
+              <p id="v-contact-hint" class="text-[10px] text-emerald-700 font-semibold mt-0.5">Mỗi SĐT 10 số chỉ bình chọn 1 lần/tác phẩm (tối đa 5 tác phẩm)</p>
             </div>
           </div>
 
@@ -1078,7 +1083,7 @@
     const STATE = {
       artworks: [],
       judges: [],
-      config: { voteOpen: true, showLiveVotes: true, maxVotesPerUser: 5, rankingTopN: 5, appMode: 'OFFICIAL', weightBgk: 0.7, weightVote: 0.3 },
+      config: { voteOpen: true, showLiveVotes: true, requireUniquePhone: true, maxVotesPerUser: 5, rankingTopN: 5, appMode: 'OFFICIAL', weightBgk: 0.7, weightVote: 0.3 },
       appMode: 'OFFICIAL',
       officialTemplate: null,
       driveFolderUrl: 'https://drive.google.com/drive/folders/1ztP5BRzATbtEpbhIgdPNdNfeeHRHB-b6',
@@ -1095,6 +1100,16 @@
       qrModeVisible: false,
       votingLops: new Set()
     };
+
+    function normalizeVnPhoneClient(raw) {
+      let s = String(raw || '').trim().replace(/[\s.\-()]+/g, '');
+      if (!s || s.startsWith('dev_')) return '';
+      if (s.startsWith('+84')) s = '0' + s.slice(3);
+      else if (s.startsWith('84') && s.length === 11) s = '0' + s.slice(2);
+      if (!/^0[35789]\d{8}$/.test(s)) return '';
+      if (/(\d)\1{6,}/.test(s) || s === '0123456789' || s === '0987654321') return '';
+      return s;
+    }
 
     function getDeviceToken() {
       let tk = localStorage.getItem('ttmx_device_token');
@@ -1279,6 +1294,7 @@
           voteStatusCode: 'OPEN',
           voteStatusMessage: 'Chế độ Test: Cổng bình chọn thử nghiệm luôn mở!',
           showLiveVotes: true,
+          requireUniquePhone: baseCfg.requireUniquePhone !== false,
           voteStartAt: '',
           voteEndAt: '',
           appMode: 'TEST',
@@ -1396,6 +1412,11 @@
             votedClasses: voted,
             newVotes: item ? item.votes : 0
           };
+        }
+        const reqPhone = STATE.config.requireUniquePhone !== false;
+        const cleanPh = normalizeVnPhoneClient(p.donViSdt);
+        if (reqPhone && !cleanPh) {
+          return { ok: false, message: 'Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!' };
         }
         const maxV = Math.min(35, Math.max(1, Number(STATE.config.maxVotesPerUser) || 5));
         if (voted.length >= maxV) {
@@ -1519,6 +1540,7 @@
         STATE.config.rankingTopN = Math.min(35, Math.max(1, Math.round(Number(s.rankingTopN) || 5)));
         STATE.config.voteOpen = Boolean(s.voteOpen);
         STATE.config.showLiveVotes = Boolean(s.showLiveVotes);
+        STATE.config.requireUniquePhone = s.requireUniquePhone !== false;
         STATE.config.voteStartAt = s.voteStartAt || '';
         STATE.config.voteEndAt = s.voteEndAt || '';
         if (STATE.appMode === 'TEST') STATE.config._testRespectSchedule = Boolean(s.voteStartAt || s.voteEndAt);
@@ -1980,9 +2002,22 @@
       document.getElementById('vm-quota-note').textContent = `Còn ${Math.max(0, maxV - voted.length)}/${maxV} lượt`;
 
       // Pre-fill saved user info if available
+      const reqPhone = STATE.config.requireUniquePhone !== false;
+      const savedContact = localStorage.getItem('ttmx_u_contact') || '';
       document.getElementById('v-role').value = localStorage.getItem('ttmx_u_role') || 'Học sinh';
       document.getElementById('v-name').value = localStorage.getItem('ttmx_u_name') || '';
-      document.getElementById('v-contact').value = localStorage.getItem('ttmx_u_contact') || '';
+      const contactEl = document.getElementById('v-contact');
+      const contactLabel = document.getElementById('v-contact-label');
+      const contactHint = document.getElementById('v-contact-hint');
+      if (contactLabel) {
+        contactLabel.textContent = reqPhone ? 'Số điện thoại (10 số - Bắt buộc)*' : 'Lớp / Đơn vị / SĐT (tùy chọn)';
+      }
+      if (contactHint) contactHint.classList.toggle('hidden', !reqPhone);
+      if (contactEl) {
+        contactEl.type = reqPhone ? 'tel' : 'text';
+        contactEl.placeholder = reqPhone ? 'VD: 0987654321' : 'VD: 10D1 hoặc 0987...';
+        contactEl.value = reqPhone ? normalizeVnPhoneClient(savedContact) : savedContact;
+      }
       document.getElementById('v-note').value = '';
 
       const confirmLabel = document.getElementById('vm-read-confirm-label');
@@ -2120,8 +2155,24 @@
       }
       const vaiTro = document.getElementById('v-role').value.trim();
       const hoTen = document.getElementById('v-name').value.trim();
-      const donViSdt = document.getElementById('v-contact').value.trim();
+      const rawContact = document.getElementById('v-contact').value.trim();
       const ghiChu = document.getElementById('v-note').value.trim();
+      const reqPhone = STATE.config.requireUniquePhone !== false;
+      const cleanPhone = normalizeVnPhoneClient(rawContact);
+
+      if (reqPhone && !isVoted) {
+        if (!cleanPhone) {
+          const contactEl = document.getElementById('v-contact');
+          if (contactEl) {
+            contactEl.focus();
+            contactEl.classList.add('ring-2', 'ring-rose-500');
+            setTimeout(() => contactEl.classList.remove('ring-2', 'ring-rose-500'), 1800);
+          }
+          showToast('Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!', 'error');
+          return;
+        }
+      }
+      const donViSdt = (reqPhone && cleanPhone) ? cleanPhone : rawContact;
 
       if (vaiTro) localStorage.setItem('ttmx_u_role', vaiTro);
       if (hoTen) localStorage.setItem('ttmx_u_name', hoTen);
@@ -2447,6 +2498,8 @@
         if (cfgOpenEl) cfgOpenEl.checked = STATE.config.voteOpen !== false;
         const cfgShowEl = document.getElementById('cfg-show-live-votes');
         if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
+        const cfgPhoneEl = document.getElementById('cfg-require-unique-phone');
+        if (cfgPhoneEl) cfgPhoneEl.checked = STATE.config.requireUniquePhone !== false;
         const cfgStartEl = document.getElementById('cfg-vote-start');
         if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
         const cfgEndEl = document.getElementById('cfg-vote-end');
@@ -3037,6 +3090,8 @@
       const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-ranking-top-n').value) || 5)));
       const voteOpen = document.getElementById('cfg-vote-open').checked;
       const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
+      const reqPhoneEl = document.getElementById('cfg-require-unique-phone');
+      const requireUniquePhone = reqPhoneEl ? reqPhoneEl.checked : true;
       const voteStartAt = (document.getElementById('cfg-vote-start').value || '').trim();
       const voteEndAt = (document.getElementById('cfg-vote-end').value || '').trim();
 
@@ -3056,6 +3111,7 @@
           rankingTopN: rankingTopN,
           voteOpen: voteOpen,
           showLiveVotes: showLiveVotes,
+          requireUniquePhone: requireUniquePhone,
           voteStartAt: voteStartAt,
           voteEndAt: voteEndAt
         });
@@ -3063,7 +3119,7 @@
           showToast(res.message || 'Lỗi lưu cấu hình.', 'error');
           return;
         }
-        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, voteStartAt, voteEndAt };
+        STATE.config = res.config || { ...STATE.config, maxVotesPerUser: maxVotes, rankingTopN, voteOpen, showLiveVotes, requireUniquePhone, voteStartAt, voteEndAt };
         updateAdminPortalStatusUi();
         renderAdminTable();
         showToast(res.message, 'success');
@@ -3122,6 +3178,8 @@
       const maxVotes = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-max-votes').value) || STATE.config.maxVotesPerUser || 5)));
       const rankingTopN = Math.min(35, Math.max(1, Math.round(Number(document.getElementById('cfg-ranking-top-n').value) || STATE.config.rankingTopN || 5)));
       const showLiveVotes = document.getElementById('cfg-show-live-votes').checked;
+      const reqPhoneEl = document.getElementById('cfg-require-unique-phone');
+      const requireUniquePhone = reqPhoneEl ? reqPhoneEl.checked : true;
       let voteStartAt = (document.getElementById('cfg-vote-start').value || '').trim();
       let voteEndAt = (document.getElementById('cfg-vote-end').value || '').trim();
 
@@ -3146,6 +3204,7 @@
           rankingTopN: rankingTopN,
           voteOpen: Boolean(openNow),
           showLiveVotes: showLiveVotes,
+          requireUniquePhone: requireUniquePhone,
           voteStartAt: voteStartAt,
           voteEndAt: voteEndAt
         });
@@ -3195,6 +3254,8 @@
         if (cfgOpenEl) cfgOpenEl.checked = STATE.config.voteOpen !== false;
         const cfgShowEl = document.getElementById('cfg-show-live-votes');
         if (cfgShowEl) cfgShowEl.checked = STATE.config.showLiveVotes !== false;
+        const cfgPhoneEl = document.getElementById('cfg-require-unique-phone');
+        if (cfgPhoneEl) cfgPhoneEl.checked = STATE.config.requireUniquePhone !== false;
         const cfgStartEl = document.getElementById('cfg-vote-start');
         if (cfgStartEl) cfgStartEl.value = STATE.config.voteStartAt || '';
         const cfgEndEl = document.getElementById('cfg-vote-end');
