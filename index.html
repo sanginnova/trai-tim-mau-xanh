@@ -725,6 +725,44 @@
             </table>
           </div>
         </div>
+
+        <!-- BTC Anti-Cheat Monitor & Cleanup -->
+        <div id="admin-anticheat-section" class="bg-white rounded-2xl shadow-sm border border-rose-200 overflow-hidden no-print">
+          <div class="p-4 border-b border-rose-100 flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-rose-50/60">
+            <div>
+              <h3 class="font-extrabold text-sm text-rose-950">🛡️ Giám Sát &amp; Quét Gian Lận Trực Tiếp (BTC)</h3>
+              <p class="text-[11px] text-slate-600 mt-0.5">Tự động phát hiện trùng SĐT, trùng Họ tên, trùng dấu vân tay thiết bị (mở Tab Ẩn danh) và cụm cày phiếu nối tiếp; lọc an toàn sang sheet dự phòng <strong>Binh_Chon_Da_Loc</strong>.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <button type="button" id="btn-scan-cheat" onclick="runLiveCheatAudit()"
+                class="px-4 py-2 rounded-xl bg-rose-700 hover:bg-rose-800 text-white text-xs font-extrabold shadow-sm whitespace-nowrap">
+                🔍 Quét Phiếu Gian Lận / Trùng Lặp
+              </button>
+              <button type="button" id="btn-purge-cheat" onclick="purgeSelectedCheatRows()" disabled
+                class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-900 disabled:opacity-40 text-white text-xs font-extrabold shadow-sm whitespace-nowrap">
+                🧹 Gỡ &amp; Lưu Dự Phòng (<span id="anticheat-selected-cnt">0</span>)
+              </button>
+            </div>
+          </div>
+          <div id="admin-anticheat-summary" class="px-4 py-2.5 text-xs text-slate-600 bg-slate-50 border-b border-slate-100">
+            Nhấn <strong>Quét Phiếu Gian Lận / Trùng Lặp</strong> để kiểm tra toàn bộ dữ liệu trên Google Sheet <code>Binh_Chon</code>.
+          </div>
+          <div id="admin-anticheat-table-wrap" class="hidden max-h-80 overflow-auto">
+            <table class="w-full text-left border-collapse">
+              <thead class="sticky top-0 bg-slate-800 text-white text-[11px]">
+                <tr>
+                  <th class="py-2 px-2.5 text-center w-9"><input type="checkbox" id="anticheat-check-all" checked onchange="toggleAllCheatRows(this.checked)" class="accent-rose-500" /></th>
+                  <th class="py-2 px-2.5">Dòng</th>
+                  <th class="py-2 px-2.5">Lớp</th>
+                  <th class="py-2 px-2.5">Thời gian</th>
+                  <th class="py-2 px-2.5">Họ tên / SĐT</th>
+                  <th class="py-2 px-2.5">Dấu hiệu vi phạm</th>
+                </tr>
+              </thead>
+              <tbody id="admin-anticheat-tbody" class="divide-y divide-slate-100 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
   </main>
@@ -809,8 +847,8 @@
           </div>
 
           <div>
-            <label class="block text-xs font-bold text-slate-700 mb-1">Họ và tên (tùy chọn)</label>
-            <input type="text" id="v-name" placeholder="Nhập họ và tên của bạn..."
+            <label id="v-name-label" class="block text-xs font-bold text-slate-700 mb-1">Họ và tên người bình chọn (Bắt buộc)*</label>
+            <input type="text" id="v-name" placeholder="Nhập đầy đủ họ và tên thật (VD: Nguyễn Văn A)..."
               class="w-full px-3 py-2.5 sm:py-2 rounded-xl border border-slate-200 text-base sm:text-sm focus:ring-2 focus:ring-emerald-600 focus:outline-none" />
           </div>
 
@@ -1101,14 +1139,66 @@
       votingLops: new Set()
     };
 
+    const PAGE_LOADED_AT = Date.now();
+    let MODAL_OPENED_AT = Date.now();
+    window._lastCheatAuditItems = [];
+
     function normalizeVnPhoneClient(raw) {
       let s = String(raw || '').trim().replace(/[\s.\-()]+/g, '');
       if (!s || s.startsWith('dev_')) return '';
       if (s.startsWith('+84')) s = '0' + s.slice(3);
       else if (s.startsWith('84') && s.length === 11) s = '0' + s.slice(2);
-      if (!/^0[35789]\d{8}$/.test(s)) return '';
-      if (/(\d)\1{6,}/.test(s) || s === '0123456789' || s === '0987654321') return '';
+      if (!/^(03[2-9]|05[25689]|07[06-9]|08[1-9]|09[0-46-9])\d{7}$/.test(s)) return '';
+      if (/(\d)\1{5,}/.test(s) || /(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)/.test(s)) return '';
       return s;
+    }
+
+    function validateVoterNameClient(raw, lop) {
+      const s = String(raw || '').trim().replace(/\s+/g, ' ');
+      if (!s || s.length < 4) return '';
+      if (s.toUpperCase() === String(lop || '').trim().toUpperCase()) return '';
+      if (/^[.\-_!?,0-9\s]+$/.test(s)) return '';
+      if (/(.)\1{3,}/i.test(s)) return '';
+      const words = s.split(' ').filter(Boolean);
+      if (words.length < 2 && s.length < 5) return '';
+      return s;
+    }
+
+    function getBrowserFingerprintHash() {
+      if (window._cachedFpHash) return window._cachedFpHash;
+      try {
+        const parts = [
+          navigator.userAgent || '',
+          navigator.language || '',
+          navigator.platform || '',
+          String(navigator.hardwareConcurrency || ''),
+          String(navigator.deviceMemory || ''),
+          `${screen.width}x${screen.height}x${screen.colorDepth}x${window.devicePixelRatio || 1}`,
+          Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+        ];
+        try {
+          const cv = document.createElement('canvas');
+          cv.width = 180; cv.height = 36;
+          const ctx = cv.getContext('2d');
+          if (ctx) {
+            ctx.textBaseline = 'top';
+            ctx.font = '14px Arial, sans-serif';
+            ctx.fillStyle = '#0f5132';
+            ctx.fillText('TTMX-2026-CDN01 ❤️', 4, 4);
+            parts.push(cv.toDataURL().slice(-64));
+          }
+        } catch (e) {}
+        const raw = parts.join('|');
+        let h = 2166136261;
+        for (let i = 0; i < raw.length; i++) {
+          h ^= raw.charCodeAt(i);
+          h = Math.imul(h, 16777619);
+        }
+        window._cachedFpHash = 'fp_' + (h >>> 0).toString(16).padStart(8, '0');
+        return window._cachedFpHash;
+      } catch (e) {
+        return 'fp_unknown';
+      }
     }
 
     function getDeviceToken() {
@@ -2018,7 +2108,12 @@
         contactEl.placeholder = reqPhone ? 'VD: 0987654321' : 'VD: 10D1 hoặc 0987...';
         contactEl.value = reqPhone ? normalizeVnPhoneClient(savedContact) : savedContact;
       }
+      const nameLabel = document.getElementById('v-name-label');
+      if (nameLabel) {
+        nameLabel.textContent = reqPhone ? 'Họ và tên người bình chọn (Bắt buộc)*' : 'Họ và tên (tùy chọn)';
+      }
       document.getElementById('v-note').value = '';
+      MODAL_OPENED_AT = Date.now();
 
       const confirmLabel = document.getElementById('vm-read-confirm-label');
       if (confirmLabel) confirmLabel.textContent = `Tôi đã đọc bài thuyết minh tác phẩm lớp ${a.lop}`;
@@ -2154,11 +2249,12 @@
         return;
       }
       const vaiTro = document.getElementById('v-role').value.trim();
-      const hoTen = document.getElementById('v-name').value.trim();
+      const rawHoTen = document.getElementById('v-name').value.trim();
       const rawContact = document.getElementById('v-contact').value.trim();
       const ghiChu = document.getElementById('v-note').value.trim();
       const reqPhone = STATE.config.requireUniquePhone !== false;
       const cleanPhone = normalizeVnPhoneClient(rawContact);
+      let hoTen = rawHoTen;
 
       if (reqPhone && !isVoted) {
         if (!cleanPhone) {
@@ -2168,7 +2264,18 @@
             contactEl.classList.add('ring-2', 'ring-rose-500');
             setTimeout(() => contactEl.classList.remove('ring-2', 'ring-rose-500'), 1800);
           }
-          showToast('Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!', 'error');
+          showToast('Vui lòng nhập đúng SĐT di động Việt Nam 10 số hợp lệ (VD: 0987654321)!', 'error');
+          return;
+        }
+        hoTen = validateVoterNameClient(rawHoTen, lop);
+        if (!hoTen) {
+          const nameEl = document.getElementById('v-name');
+          if (nameEl) {
+            nameEl.focus();
+            nameEl.classList.add('ring-2', 'ring-rose-500');
+            setTimeout(() => nameEl.classList.remove('ring-2', 'ring-rose-500'), 1800);
+          }
+          showToast('Vui lòng nhập đầy đủ Họ và tên thật (ít nhất 2 từ, không ghi tên lớp)!', 'error');
           return;
         }
       }
@@ -2185,7 +2292,14 @@
 
       try {
         const res = await callGas('toggleVote', {
-          lop, vaiTro, hoTen, donViSdt, ghiChu, deviceToken: getDeviceToken()
+          lop,
+          vaiTro,
+          hoTen,
+          donViSdt,
+          ghiChu,
+          deviceToken: getDeviceToken(),
+          fpHash: getBrowserFingerprintHash(),
+          dwellMs: Date.now() - PAGE_LOADED_AT
         });
         if (!res.ok) {
           showToast(res.message, 'error');
@@ -3551,6 +3665,152 @@
         }
       });
       showToast('Đã tạo xong 35 Thẻ QR trưng bày! Bấm "In / Lưu PDF (A4)" để in.', 'success');
+    }
+
+    function parseVnTimeStr(str) {
+      const m = String(str || '').match(/^(\d{2})\/(\d{2})\/(\d{4})\s+(\d{2}):(\d{2}):(\d{2})$/);
+      if (!m) return 0;
+      return new Date(Number(m[3]), Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5]), Number(m[6])).getTime();
+    }
+
+    function updateCheatSelectedCount() {
+      const cbs = document.querySelectorAll('.anticheat-row-cb:checked');
+      const cntEl = document.getElementById('anticheat-selected-cnt');
+      const btnPurge = document.getElementById('btn-purge-cheat');
+      if (cntEl) cntEl.textContent = String(cbs.length);
+      if (btnPurge) btnPurge.disabled = cbs.length === 0;
+    }
+
+    function toggleAllCheatRows(checked) {
+      document.querySelectorAll('.anticheat-row-cb').forEach(cb => { cb.checked = checked; });
+      updateCheatSelectedCount();
+    }
+
+    async function runLiveCheatAudit() {
+      if (!STATE.adminPin) return;
+      const btn = document.getElementById('btn-scan-cheat');
+      const sumEl = document.getElementById('admin-anticheat-summary');
+      const wrapEl = document.getElementById('admin-anticheat-table-wrap');
+      const tbody = document.getElementById('admin-anticheat-tbody');
+      if (btn) { btn.disabled = true; btn.textContent = 'Đang quét...'; }
+      try {
+        const res = await callGas('getFullExportData', STATE.adminPin);
+        if (!res || !res.ok) {
+          showToast((res && res.message) || 'Không tải được log bình chọn.', 'error');
+          return;
+        }
+        const votes = res.voteDetails || [];
+        const flagged = new Map();
+        const byLopName = {};
+        const byLopPhone = {};
+        const byLopFp = {};
+
+        votes.forEach(v => {
+          const lop = String(v.lop || '').toUpperCase();
+          const name = String(v.hoTen || '').trim().replace(/\s+/g, ' ').toLowerCase();
+          if (name && name !== 'bình chọn trực tiếp') {
+            if (name === lop.toLowerCase() || /^[.\-_!?,0-9\s]+$/.test(name)) {
+              flagged.set(v.rowIndex, { ...v, reason: `Tên rác / điền tên lớp ('${v.hoTen}')` });
+            } else {
+              const k = lop + '|' + name;
+              (byLopName[k] = byLopName[k] || []).push(v);
+            }
+          }
+          const ph = normalizeVnPhoneClient(v.donViSdt);
+          if (ph) {
+            const kp = lop + '|' + ph;
+            (byLopPhone[kp] = byLopPhone[kp] || []).push(v);
+          }
+          if (v.fpHash) {
+            const kf = lop + '|' + v.fpHash;
+            (byLopFp[kf] = byLopFp[kf] || []).push(v);
+          }
+        });
+
+        Object.values(byLopName).forEach(arr => {
+          if (arr.length > 1) {
+            arr.sort((a, b) => a.rowIndex - b.rowIndex);
+            arr.slice(1).forEach(d => {
+              if (!flagged.has(d.rowIndex)) flagged.set(d.rowIndex, { ...d, reason: `Trùng họ tên '${arr[0].hoTen}' (giữ #${arr[0].rowIndex})` });
+            });
+          }
+        });
+        Object.values(byLopPhone).forEach(arr => {
+          if (arr.length > 1) {
+            arr.sort((a, b) => a.rowIndex - b.rowIndex);
+            arr.slice(1).forEach(d => {
+              if (!flagged.has(d.rowIndex)) flagged.set(d.rowIndex, { ...d, reason: `Trùng SĐT ${d.donViSdt} (giữ #${arr[0].rowIndex})` });
+            });
+          }
+        });
+        Object.values(byLopFp).forEach(arr => {
+          if (arr.length >= 3) {
+            arr.sort((a, b) => parseVnTimeStr(a.thoiGian) - parseVnTimeStr(b.thoiGian));
+            arr.slice(2).forEach(d => {
+              if (!flagged.has(d.rowIndex)) flagged.set(d.rowIndex, { ...d, reason: `Trùng vân tay thiết bị (${d.fpHash}, lần #${arr.indexOf(d) + 1})` });
+            });
+          }
+        });
+
+        const items = Array.from(flagged.values()).sort((a, b) => a.rowIndex - b.rowIndex);
+        window._lastCheatAuditItems = items;
+        if (!items.length) {
+          sumEl.innerHTML = `✅ Đã quét <strong>${votes.length}</strong> phiếu: Không phát hiện thêm phiếu trùng tên, trùng SĐT hoặc cày ẩn danh!`;
+          wrapEl.classList.add('hidden');
+          tbody.innerHTML = '';
+          updateCheatSelectedCount();
+          return;
+        }
+        const byLopCnt = {};
+        items.forEach(it => { byLopCnt[it.lop] = (byLopCnt[it.lop] || 0) + 1; });
+        const summaryChips = Object.entries(byLopCnt).map(([l, c]) => `<span class="px-2 py-0.5 rounded bg-rose-100 text-rose-900 font-bold">${escapeHtml(l)}: ${c}</span>`).join(' ');
+        sumEl.innerHTML = `⚠️ Quét <strong>${votes.length}</strong> phiếu phát hiện <strong>${items.length}</strong> phiếu nghi vấn: ${summaryChips}`;
+        tbody.innerHTML = items.map((it, idx) => `
+          <tr class="hover:bg-rose-50/60">
+            <td class="py-1.5 px-2.5 text-center"><input type="checkbox" class="anticheat-row-cb accent-rose-600" data-idx="${idx}" checked onchange="updateCheatSelectedCount()" /></td>
+            <td class="py-1.5 px-2.5 font-mono font-bold text-slate-700">#${it.rowIndex}</td>
+            <td class="py-1.5 px-2.5 font-extrabold text-emerald-900">${escapeHtml(it.lop)}</td>
+            <td class="py-1.5 px-2.5 text-slate-600 whitespace-nowrap">${escapeHtml(it.thoiGian)}</td>
+            <td class="py-1.5 px-2.5">${escapeHtml(it.hoTen)} <span class="text-slate-400">(${escapeHtml(it.donViSdt)})</span></td>
+            <td class="py-1.5 px-2.5 text-rose-700 font-semibold">${escapeHtml(it.reason)}</td>
+          </tr>
+        `).join('');
+        wrapEl.classList.remove('hidden');
+        document.getElementById('anticheat-check-all').checked = true;
+        updateCheatSelectedCount();
+      } catch (err) {
+        showToast('Lỗi quét dữ liệu: ' + err.message, 'error');
+      } finally {
+        if (btn) { btn.disabled = false; btn.textContent = '🔍 Quét Phiếu Gian Lận / Trùng Lặp'; }
+      }
+    }
+
+    async function purgeSelectedCheatRows() {
+      if (!STATE.adminPin || !window._lastCheatAuditItems.length) return;
+      const selected = [];
+      document.querySelectorAll('.anticheat-row-cb:checked').forEach(cb => {
+        const it = window._lastCheatAuditItems[Number(cb.getAttribute('data-idx'))];
+        if (it) selected.push({ rowIndex: it.rowIndex, lop: it.lop, deviceToken: it.deviceToken, reason: it.reason });
+      });
+      if (!selected.length) return;
+      if (!confirm(`Chuyển lưu ${selected.length} phiếu đã chọn sang sheet Binh_Chon_Da_Loc và cập nhật lại số phiếu?`)) return;
+      const btn = document.getElementById('btn-purge-cheat');
+      if (btn) btn.disabled = true;
+      try {
+        const res = await callGas('adminRemoveDuplicateRows', STATE.adminPin, selected);
+        if (!res || !res.ok) {
+          showToast((res && res.message) || 'Lỗi lọc phiếu.', 'error');
+          return;
+        }
+        showToast(res.message, 'success');
+        await refreshAdminSummary();
+        await loadPublicData();
+        await runLiveCheatAudit();
+      } catch (err) {
+        showToast('Lỗi kết nối: ' + err.message, 'error');
+      } finally {
+        updateCheatSelectedCount();
+      }
     }
 
     function escapeHtml(str) {

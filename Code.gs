@@ -320,8 +320,20 @@ function normalizeVnPhone_(raw) {
   if (s.indexOf('+84') === 0) s = '0' + s.slice(3);
   else if (s.indexOf('84') === 0 && s.length === 11) s = '0' + s.slice(2);
   else if (/^[35789]\d{8}$/.test(s)) s = '0' + s;
-  if (!/^0[35789]\d{8}$/.test(s)) return '';
-  if (/(\d)\1{6,}/.test(s) || s === '0123456789' || s === '0987654321') return '';
+  if (!/^(03[2-9]|05[25689]|07[06-9]|08[1-9]|09[0-46-9])\d{7}$/.test(s)) return '';
+  if (/(\d)\1{5,}/.test(s) || /(012345|123456|234567|345678|456789|987654|876543|765432|654321|543210)/.test(s)) return '';
+  return s;
+}
+
+function validateVoterName_(raw, lop) {
+  const s = String(raw || '').trim().replace(/\s+/g, ' ');
+  if (!s || s.length < 4) return '';
+  const up = s.toUpperCase();
+  if (up === String(lop || '').trim().toUpperCase()) return '';
+  if (/^[.\-_!?,0-9\s]+$/.test(s)) return '';
+  if (/(.)\1{3,}/i.test(s)) return '';
+  const words = s.split(' ').filter(Boolean);
+  if (words.length < 2 && s.length < 5) return '';
   return s;
 }
 
@@ -455,25 +467,34 @@ function toggleVote(payload) {
 
     const lop = String(payload.lop || '').trim().toUpperCase();
     const vaiTro = String(payload.vaiTro || 'Khách / Học sinh').trim();
-    const hoTen = String(payload.hoTen || '').trim();
+    const rawHoTen = String(payload.hoTen || '').trim();
     const donViSdt = String(payload.donViSdt || '').trim();
     const cleanPhone = normalizeVnPhone_(donViSdt);
     const deviceToken = String(payload.deviceToken || '').trim();
+    const fpHash = String(payload.fpHash || '').trim().slice(0, 32);
+    const dwellMs = payload.dwellMs !== undefined ? Number(payload.dwellMs) : null;
 
     if (!lop || !deviceToken) {
       return { ok: false, message: 'Không xác định được mã thiết bị điện thoại. Vui lòng bật Cookie/Bộ nhớ trình duyệt.' };
+    }
+    if (!/^dev_[0-9a-z]{10,28}$/i.test(deviceToken)) {
+      return { ok: false, message: 'Mã thiết bị không hợp lệ. Vui lòng tải lại trang chính thức để bình chọn!' };
     }
 
     const maxVotes = Math.min(35, Math.max(1, Math.round(Number(cfg.maxVotesPerUser) || 5)));
     const ss = SpreadsheetApp.getActiveSpreadsheet();
     const voteSheet = ss.getSheetByName(SHEET_NAMES.VOTES);
     const voteRows = voteSheet.getDataRange().getValues();
+    const nowMs = Date.now();
+    const window20mMs = 20 * 60 * 1000;
 
     let votedClassesByToken = [];
     let votedClassesByPhone = [];
     let matchedRowIdx = -1;
     let phoneAlreadyVotedLop = false;
     let totalLopVotes = 0;
+    let fpSameLop20m = 0;
+    let fpTotal20m = 0;
 
     for (let i = 1; i < voteRows.length; i++) {
       const rLop = String(voteRows[i][1]).trim().toUpperCase();
@@ -500,6 +521,17 @@ function toggleVote(payload) {
           }
         }
       }
+
+      if (fpHash && rToken !== deviceToken) {
+        const rFp = String(voteRows[i][7] || '').trim();
+        if (rFp && rFp === fpHash) {
+          const rTime = voteRows[i][0] instanceof Date ? voteRows[i][0].getTime() : 0;
+          if (rTime && (nowMs - rTime) <= window20mMs) {
+            fpTotal20m++;
+            if (rLop === lop) fpSameLop20m++;
+          }
+        }
+      }
     }
 
     // Ấn lần 2 trên chính thiết bị đã vote: Bỏ bình chọn
@@ -519,11 +551,26 @@ function toggleVote(payload) {
       };
     }
 
+    if (dwellMs !== null && !isNaN(dwellMs) && dwellMs < 2500) {
+      return {
+        ok: false,
+        message: 'Thao tác quá nhanh! Vui lòng xem kỹ tác phẩm và thuyết minh trước khi bấm bình chọn.'
+      };
+    }
+
+    let validName = rawHoTen;
     if (cfg.requireUniquePhone) {
       if (!cleanPhone) {
         return {
           ok: false,
-          message: 'Vui lòng nhập đúng Số điện thoại 10 số hợp lệ (VD: 0987654321) để bình chọn!'
+          message: 'Vui lòng nhập đúng SĐT di động Việt Nam 10 số hợp lệ (VD: 0987654321)!'
+        };
+      }
+      validName = validateVoterName_(rawHoTen, lop);
+      if (!validName) {
+        return {
+          ok: false,
+          message: 'Vui lòng nhập đầy đủ Họ và tên thật (ít nhất 2 từ, không điền tên lớp hoặc ký tự rác)!'
         };
       }
       if (phoneAlreadyVotedLop) {
@@ -532,6 +579,19 @@ function toggleVote(payload) {
           message: 'Số điện thoại ' + cleanPhone + ' đã bình chọn cho lớp ' + lop + ' trước đó rồi! Mỗi SĐT chỉ được bình chọn 1 lần cho mỗi tác phẩm.'
         };
       }
+    }
+
+    if (fpHash && fpSameLop20m >= 3) {
+      return {
+        ok: false,
+        message: 'Phát hiện thiết bị này mở quá nhiều phiên bình chọn liên tiếp cho lớp ' + lop + ' trong 20 phút. Vui lòng dùng thiết bị cá nhân riêng!'
+      };
+    }
+    if (fpHash && fpTotal20m >= 8) {
+      return {
+        ok: false,
+        message: 'Thiết bị này đã thực hiện quá nhiều phiên bình chọn khác nhau trong 20 phút!'
+      };
     }
 
     const combinedSet = votedClassesByToken.slice();
@@ -557,10 +617,11 @@ function toggleVote(payload) {
       new Date(),
       lop,
       vaiTro,
-      hoTen || 'Bình chọn trực tiếp',
+      validName || 'Bình chọn trực tiếp',
       storedContact,
       deviceToken,
-      String(payload.ghiChu || '').trim()
+      String(payload.ghiChu || '').trim(),
+      fpHash
     ]);
     if (cfg.requireUniquePhone && cleanPhone) {
       const lastRow = voteSheet.getLastRow();
@@ -1103,7 +1164,8 @@ function getFullExportData(adminPin) {
       hoTen: String(r[3] || '').trim(),
       donViSdt: String(r[4] || '').trim(),
       deviceToken: String(r[5] || '').trim(),
-      ghiChu: String(r[6] || '').trim()
+      ghiChu: String(r[6] || '').trim(),
+      fpHash: String(r[7] || '').trim()
     });
   }
 
