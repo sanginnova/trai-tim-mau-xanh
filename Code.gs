@@ -844,14 +844,11 @@ function submitVote(payload) {
  * Xác thực Giám khảo & lấy danh sách điểm giám khảo này đã chấm
  */
 function authenticateJudge(judgeName, pin) {
-  ensureInitialized_();
+  ensureInitializedFast_();
   const props = PropertiesService.getScriptProperties();
-  const lockUntil = Number(props.getProperty('JUDGE_LOCK_UNTIL') || 0);
-  const now = Date.now();
-  if (lockUntil && now < lockUntil) {
-    const mins = Math.ceil((lockUntil - now) / 60000);
-    return { ok: false, message: 'Nhập sai mã PIN giám khảo quá nhiều lần. Thử lại sau ' + mins + ' phút!' };
-  }
+  if (props.getProperty('JUDGE_FAIL_COUNT')) props.deleteProperty('JUDGE_FAIL_COUNT');
+  if (props.getProperty('JUDGE_LOCK_UNTIL')) props.deleteProperty('JUDGE_LOCK_UNTIL');
+
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   const judgeRows = ss.getSheetByName(SHEET_NAMES.JUDGES).getDataRange().getValues();
 
@@ -867,17 +864,9 @@ function authenticateJudge(judgeName, pin) {
   }
 
   if (!valid) {
-    let fails = Number(props.getProperty('JUDGE_FAIL_COUNT') || 0) + 1;
-    if (fails >= 8) {
-      props.setProperty('JUDGE_LOCK_UNTIL', String(now + 10 * 60 * 1000));
-      props.setProperty('JUDGE_FAIL_COUNT', '0');
-      return { ok: false, message: 'Sai PIN giám khảo 8 lần liên tiếp! Tạm khóa 10 phút.' };
-    }
-    props.setProperty('JUDGE_FAIL_COUNT', String(fails));
+    Utilities.sleep(400);
     return { ok: false, message: 'Sai mã PIN giám khảo. Vui lòng kiểm tra lại với Tổ Thư ký.' };
   }
-  if (props.getProperty('JUDGE_FAIL_COUNT')) props.deleteProperty('JUDGE_FAIL_COUNT');
-  if (props.getProperty('JUDGE_LOCK_UNTIL')) props.deleteProperty('JUDGE_LOCK_UNTIL');
 
   const scoreRows = ss.getSheetByName(SHEET_NAMES.SCORES).getDataRange().getValues();
   const myScores = {};
